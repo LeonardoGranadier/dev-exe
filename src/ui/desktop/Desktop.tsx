@@ -3,7 +3,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { APPS, type AppId } from '../../desktop/apps';
 import { useDesktopStore } from '../../desktop/desktopStore';
 import { useGameStore } from '../../store/gameStore';
-import { playSound } from '../../game/sound';
+import { playSound, startAmbient, stopAmbient } from '../../game/sound';
 import { AppContent } from '../apps/AppContent';
 import { AppIcon } from './AppIcon';
 import { Taskbar } from './Taskbar';
@@ -28,6 +28,14 @@ export function Desktop() {
   const unread = useGameStore((s) => s.inbox.reduce((n, m) => (m.read ? n : n + 1), 0));
   const inboxCount = useGameStore((s) => s.inbox.length);
   const prevInboxCount = useRef(inboxCount);
+  const soundOn = useGameStore((s) => s.soundOn);
+  const ambientOn = useGameStore((s) => s.ambientOn);
+
+  useEffect(() => {
+    if (!soundOn || !ambientOn) return;
+    startAmbient();
+    return stopAmbient;
+  }, [soundOn, ambientOn]);
 
   const areaSize = () => ({
     width: areaRef.current?.clientWidth ?? 0,
@@ -47,7 +55,7 @@ export function Desktop() {
         .getState()
         .inbox.reduce((a, b) => (b.at > a.at ? b : a));
       notify('email', `Novo email de ${latest.from}`, latest.text.split('\n')[0].slice(0, 120));
-      if (useGameStore.getState().soundOn) playSound('success');
+      if (useGameStore.getState().soundOn) playSound('notify');
     }
     prevInboxCount.current = inboxCount;
   }, [inboxCount, notify]);

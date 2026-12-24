@@ -44,6 +44,7 @@ export interface GameState {
   seenEvents: string[];
   campaignAnnounced: boolean;
   soundOn: boolean;
+  ambientOn: boolean;
   certificateName: string;
   openTabs: string[];
   activeFile: string | null;
@@ -58,6 +59,7 @@ export interface GameState {
   markInboxRead: () => void;
   setMode: (mode: GameMode) => void;
   toggleSound: () => void;
+  toggleAmbient: () => void;
   setCertificateName: (name: string) => void;
   resetAll: () => void;
 }
@@ -274,6 +276,7 @@ export const useGameStore = create<GameState>()(
         seenEvents: [],
         campaignAnnounced: false,
         soundOn: false,
+        ambientOn: false,
         certificateName: '',
         openTabs: [],
         activeFile: null,
@@ -379,6 +382,8 @@ export const useGameStore = create<GameState>()(
 
         toggleSound: () => set({ soundOn: !get().soundOn }),
 
+        toggleAmbient: () => set({ ambientOn: !get().ambientOn }),
+
         setCertificateName: (name) => set({ certificateName: name.trim().slice(0, 80) }),
 
         resetAll: () => {
@@ -420,6 +425,7 @@ export const useGameStore = create<GameState>()(
         seenEvents: state.seenEvents,
         campaignAnnounced: state.campaignAnnounced,
         soundOn: state.soundOn,
+        ambientOn: state.ambientOn,
         certificateName: state.certificateName,
         openTabs: state.openTabs,
         activeFile: state.activeFile,

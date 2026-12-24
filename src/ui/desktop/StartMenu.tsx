@@ -35,7 +35,7 @@ export function StartMenu({ areaRef, anchorRef }: StartMenuProps) {
       ref={menuRef}
       role="menu"
       aria-label="Menu Iniciar"
-      className="dx-panel absolute bottom-0 left-0 z-[2000] flex w-64 flex-col gap-0.5 rounded-tr-md p-2 text-[#1e3247]"
+      className="dx-panel dx-start-enter absolute bottom-0 left-0 z-[2000] flex w-64 flex-col gap-0.5 rounded-tr-md p-2 text-[#1e3247]"
     >
       <p className="px-2 pt-1 pb-2 text-xs font-semibold text-[#3b5878]">Aplicativos</p>
       {APPS.map((app) => (

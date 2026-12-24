@@ -4,8 +4,10 @@ import { useGameStore } from '../../store/gameStore';
 export function SettingsApp() {
   const mode = useGameStore((s) => s.mode);
   const soundOn = useGameStore((s) => s.soundOn);
+  const ambientOn = useGameStore((s) => s.ambientOn);
   const setMode = useGameStore((s) => s.setMode);
   const toggleSound = useGameStore((s) => s.toggleSound);
+  const toggleAmbient = useGameStore((s) => s.toggleAmbient);
   const resetAll = useGameStore((s) => s.resetAll);
   const dialogRef = useRef<HTMLDialogElement>(null);
 
@@ -51,6 +53,16 @@ export function SettingsApp() {
           <span>Sons</span>
           <span className={soundOn ? 'text-sky-400' : 'text-zinc-500'}>{soundOn ? 'Ligados' : 'Desligados'}</span>
         </button>
+        <button
+          type="button"
+          onClick={toggleAmbient}
+          aria-pressed={ambientOn}
+          className="flex w-full items-center justify-between rounded-md border border-zinc-800 px-3 py-2 hover:bg-zinc-900"
+        >
+          <span>Música ambiente</span>
+          <span className={ambientOn ? 'text-sky-400' : 'text-zinc-500'}>{ambientOn ? 'Ligada' : 'Desligada'}</span>
+        </button>
+        {!soundOn && <p className="text-xs text-zinc-500">A música ambiente só toca com os sons ligados.</p>}
       </section>
 
       <section className="space-y-2">

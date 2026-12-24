@@ -28,7 +28,7 @@
 }
 
 .dx-panel {
-  background: linear-gradient(180deg, rgba(232, 241, 250, 0.96), rgba(200, 220, 240, 0.96));
+  background: linear-gradient(180deg, rgba(232, 241, 250, 0.99), rgba(200, 220, 240, 0.99));
   border: 1px solid #6f8fb3;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
 }
@@ -74,9 +74,56 @@
   animation: dx-toast-in 220ms ease-out;
 }
 
+@keyframes dx-start-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.dx-start-enter {
+  animation: dx-start-in 160ms ease-out;
+}
+
+@keyframes dx-badge-pop {
+  0% {
+    transform: scale(0.6);
+  }
+  60% {
+    transform: scale(1.18);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.dx-badge-pop {
+  animation: dx-badge-pop 280ms ease-out;
+}
+
+.dx-press {
+  transition: transform 90ms ease-out;
+}
+
+.dx-press:active {
+  transform: scale(0.94);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .dx-window-enter,
-  .dx-toast-enter {
+  .dx-toast-enter,
+  .dx-start-enter,
+  .dx-badge-pop {
     animation: none;
+  }
+
+  .dx-press,
+  .dx-press:active {
+    transition: none;
+    transform: none;
   }
 }

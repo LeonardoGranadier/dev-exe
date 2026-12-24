@@ -126,7 +126,7 @@ export function Taskbar({ areaRef, startButtonRef, startMenuOpen, onToggleStart 
               aria-pressed={pressed}
               aria-label={`${appDef(app.id).label}${win.minimized ? ' (minimizado)' : ''}`}
               onClick={() => taskbar(app.id, areaSize())}
-              className="dx-taskbar-item relative flex h-9 max-w-[11rem] shrink-0 items-center gap-2 rounded-md px-2 text-xs text-white hover:bg-white/15"
+              className="dx-taskbar-item dx-press relative flex h-9 max-w-[11rem] shrink-0 items-center gap-2 rounded-md px-2 text-xs text-white hover:bg-white/15"
             >
               <AppTile appId={app.id} size="sm" />
               <span className="truncate">{app.label}</span>

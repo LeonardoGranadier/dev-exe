@@ -201,6 +201,15 @@ describe('preferências e persistência', () => {
     expect(store().soundOn).toBe(false);
   });
 
+  it('toggleAmbient alterna ambientOn sem apagar a preferência ao reiniciar', () => {
+    expect(store().ambientOn).toBe(false);
+    store().toggleAmbient();
+    expect(store().ambientOn).toBe(true);
+    store().resetAll();
+    expect(store().ambientOn).toBe(true);
+    store().toggleAmbient();
+  });
+
   it('setCertificateName aplica trim e limita a 80 caracteres', () => {
     store().setCertificateName('  Maria Silva  ');
     expect(store().certificateName).toBe('Maria Silva');

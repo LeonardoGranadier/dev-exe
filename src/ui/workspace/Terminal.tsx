@@ -3,6 +3,7 @@ import { Terminal as XTerm } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import '@xterm/xterm/css/xterm.css';
 import { completeInput, promptFor, useGameStore } from '../../store/gameStore';
+import { playSound } from '../../game/sound';
 
 const RED = '\x1b[31m';
 const RESET = '\x1b[0m';
@@ -124,6 +125,7 @@ export function Terminal() {
         if (result.stderr) {
           const err = crlf(result.stderr.replace(/\n$/, ''));
           term.write(`${RED}${err}${RESET}\r\n`);
+          if (useGameStore.getState().soundOn) playSound('error');
         }
       }
       writePrompt();
@@ -225,6 +227,7 @@ export function Terminal() {
         } else if (ch >= ' ') {
           line += ch;
           term.write(ch);
+          if (useGameStore.getState().soundOn) playSound('key');
         }
       }
     };

@@ -100,6 +100,32 @@ test.describe('desktop golden path', () => {
     assertClean(w);
   });
 
+  test('settings: sound and ambient music preferences survive a reload', async ({ page }) => {
+    const w = await open(page);
+    await openApp(page, 'Configurações');
+    const settings = windowOf(page, 'settings');
+    await settings.getByRole('button', { name: /^Sons/ }).click();
+    await settings.getByRole('button', { name: /^Música ambiente/ }).click();
+    await expect(settings.getByRole('button', { name: /^Música ambiente/ })).toHaveAttribute('aria-pressed', 'true');
+
+    await page.reload();
+    await expect(terminal(page).locator('.xterm-rows')).toBeVisible({ timeout: 30_000 });
+    await openApp(page, 'Configurações');
+    await expect(windowOf(page, 'settings').getByRole('button', { name: /^Música ambiente/ })).toHaveAttribute('aria-pressed', 'true');
+    assertClean(w);
+  });
+
+  test('terminal with sounds on: a failing command prints its error and the prompt returns', async ({ page }) => {
+    const w = await open(page);
+    await openApp(page, 'Configurações');
+    await windowOf(page, 'settings').getByRole('button', { name: /^Sons/ }).click();
+    await run(page, 'cd pasta-que-nao-existe');
+    await expectTerminal(page, /Arquivo ou diretório inexistente/);
+    await run(page, 'pwd');
+    await expectTerminal(page, /^\/home\/dev\s*$/m);
+    assertClean(w);
+  });
+
   test('terminal: pwd, help, tab completion', async ({ page }) => {
     const w = await open(page);
     await run(page, 'pwd');

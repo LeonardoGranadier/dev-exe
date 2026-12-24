@@ -49,12 +49,12 @@ export function AppIcon({ appId, selected, badge, onSelect, onOpen }: AppIconPro
       aria-pressed={selected}
       className={`group flex w-20 flex-col items-center gap-1 rounded px-1 py-1.5 text-center text-[11px] leading-tight text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.8)] ${
         selected ? 'bg-[#2f6fb0]/55 ring-1 ring-[#9ccbf0]/70' : 'hover:bg-white/10'
-      }`}
+      } dx-press`}
     >
       <span className="relative">
         <AppTile appId={appId} />
         {badge !== undefined && badge > 0 && (
-          <span className="absolute -top-1.5 -right-2 min-w-4 rounded-full bg-red-500 px-1 text-[10px] leading-4 font-bold text-white ring-1 ring-white">
+          <span key={badge} className="dx-badge-pop absolute -top-1.5 -right-2 min-w-4 rounded-full bg-red-500 px-1 text-[10px] leading-4 font-bold text-white ring-1 ring-white">
             {badge > 99 ? '99+' : badge}
           </span>
         )}
