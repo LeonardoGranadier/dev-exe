@@ -1,27 +1,23 @@
 import { useState } from 'react';
-import { useGameStore } from '../../store/gameStore';
-import { AchievementsPanel } from './AchievementsPanel';
-import { BranchGraph } from './BranchGraph';
-import { CertificatePanel } from './CertificatePanel';
-import { InboxPanel } from './InboxPanel';
-import { MissionsPanel } from './MissionsPanel';
+import { AchievementsPanel } from '../panels/AchievementsPanel';
+import { BranchGraph } from '../panels/BranchGraph';
+import { CertificatePanel } from '../panels/CertificatePanel';
+import { MissionsPanel } from '../panels/MissionsPanel';
 
-type TabId = 'missions' | 'team' | 'graph' | 'achievements' | 'certificate';
+type TabId = 'missions' | 'graph' | 'achievements' | 'certificate';
 
 const TABS: { id: TabId; label: string }[] = [
   { id: 'missions', label: 'Missões' },
-  { id: 'team', label: 'Equipe' },
   { id: 'graph', label: 'Grafo' },
   { id: 'achievements', label: 'Conquistas' },
   { id: 'certificate', label: 'Certificado' },
 ];
 
-export function SidePanel() {
+export function TaskManagerApp() {
   const [active, setActive] = useState<TabId>('missions');
-  const unread = useGameStore((s) => s.inbox.reduce((n, m) => (m.read ? n : n + 1), 0));
 
   return (
-    <aside aria-label="Painel lateral" className="flex w-full flex-col border-t border-zinc-800 bg-zinc-950 text-zinc-200 lg:h-full lg:border-t-0 lg:border-l">
+    <div className="flex h-full min-h-0 flex-col bg-zinc-950 text-zinc-200">
       <div role="tablist" aria-label="Painéis" className="flex shrink-0 overflow-x-auto border-b border-zinc-800">
         {TABS.map((tab) => {
           const selected = tab.id === active;
@@ -34,16 +30,11 @@ export function SidePanel() {
               aria-selected={selected}
               aria-controls={`tabpanel-${tab.id}`}
               onClick={() => setActive(tab.id)}
-              className={`relative flex flex-1 items-center justify-center gap-1 whitespace-nowrap px-2 py-2.5 text-xs font-medium transition-colors ${
+              className={`relative flex flex-1 items-center justify-center whitespace-nowrap px-2 py-2.5 text-xs font-medium transition-colors ${
                 selected ? 'text-sky-300' : 'text-zinc-400 hover:text-zinc-100'
               }`}
             >
               {tab.label}
-              {tab.id === 'team' && unread > 0 && (
-                <span className="rounded-full bg-red-500 px-1.5 text-[10px] leading-4 font-bold text-white" aria-label={`${unread} não lidas`}>
-                  {unread > 99 ? '99+' : unread}
-                </span>
-              )}
               {selected && <span className="absolute inset-x-1 bottom-0 h-0.5 rounded bg-sky-500" />}
             </button>
           );
@@ -53,14 +44,13 @@ export function SidePanel() {
         id={`tabpanel-${active}`}
         role="tabpanel"
         aria-labelledby={`tab-${active}`}
-        className="min-h-0 flex-1 overflow-y-auto p-3 max-lg:max-h-[70vh]"
+        className="min-h-0 flex-1 overflow-y-auto p-3"
       >
         {active === 'missions' && <MissionsPanel />}
-        {active === 'team' && <InboxPanel />}
         {active === 'graph' && <BranchGraph />}
         {active === 'achievements' && <AchievementsPanel />}
         {active === 'certificate' && <CertificatePanel />}
       </div>
-    </aside>
+    </div>
   );
 }
