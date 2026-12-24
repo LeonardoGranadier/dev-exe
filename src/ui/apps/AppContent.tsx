@@ -1,5 +1,6 @@
 import type { AppId } from '../../desktop/apps';
 import { Terminal } from '../workspace/Terminal';
+import { BrowserApp } from './BrowserApp';
 import { EditorApp } from './EditorApp';
 import { EmailApp } from './EmailApp';
 import { SettingsApp } from './SettingsApp';
@@ -7,6 +8,8 @@ import { TaskManagerApp } from './TaskManagerApp';
 
 export function AppContent({ appId }: { appId: AppId }) {
   switch (appId) {
+    case 'browser':
+      return <BrowserApp />;
     case 'terminal':
       return <Terminal />;
     case 'editor':
