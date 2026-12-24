@@ -4,6 +4,7 @@ import { childPath } from '../../git/store';
 import type { CommandContext, CommandHandler, CommandResult } from '../../types';
 import { mergeOutput } from './git-flow';
 import { gitOk, gitUsage, repoAt, runGuarded, subjectOf } from './git-util';
+import { hostedOriginOf, hubPrCommand, hubRepoCreate } from './gh-hub';
 
 export interface PullRequest {
   number: number;
@@ -230,8 +231,15 @@ export const ghCommand: CommandHandler = (args, ctx) =>
   runGuarded(() => {
     const [group, sub, ...rest] = args;
     if (group === undefined) return gitUsage('uso: gh <comando> <subcomando> [opções]');
+    if (group === 'repo') {
+      if (sub !== 'create') return gitUsage(`unknown command "${sub ?? ''}" for "gh repo"`);
+      return hubRepoCreate(rest, ctx);
+    }
     if (group !== 'pr') return gitUsage(`unknown command "${group}" for "gh"`);
-    if (sub === undefined) return gitUsage('uso: gh pr <create|list|view|merge>');
+    if (sub === undefined) return gitUsage('uso: gh pr <create|list|view|merge|review|comment|close|reopen>');
+    const repo = repoAt(ctx.fs, ctx.session);
+    const origin = hostedOriginOf(repo);
+    if (origin !== null) return hubPrCommand(sub, rest, ctx, repo, origin);
     const action = PR_COMMANDS.get(sub);
     if (action === undefined) return gitUsage(`unknown command "${sub}" for "gh pr"`);
     return action(rest, ctx);

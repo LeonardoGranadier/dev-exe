@@ -30,7 +30,7 @@ Para o E2E, o Playwright usa `/usr/bin/chromium` quando o arquivo existe; caso c
 - **Campanha**: 25 missões em 5 capítulos. O objetivo de cada missão é verificado pelo estado real do projeto (arquivos, conteúdo, testes, commits, branches), nunca pelo comando digitado.
 - **Sandbox**: sem missões, para experimentar o terminal e o Git livremente.
 - **Progresso**: XP, carreira, conquistas e missões secretas. Tudo é salvo automaticamente no `localStorage` do navegador.
-- **Área de trabalho**: as janelas podem ser arrastadas, minimizadas, maximizadas e fechadas. Terminal, Editor de Código, Navegador, Gerenciador de Tarefas, Email e Configurações já funcionam; Meu Computador, GitHub, Gerenciador de Arquivos e Lixeira aparecem como "em breve".
+- **Área de trabalho**: as janelas podem ser arrastadas, minimizadas, maximizadas e fechadas. Terminal, Editor de Código, Navegador, GitHub, Gerenciador de Tarefas, Email e Configurações já funcionam; Meu Computador, Gerenciador de Arquivos e Lixeira aparecem como "em breve".
 - **Email**: a caixa de entrada recebe os briefings das missões e eventos da equipe, com aviso em toast.
 - **Certificado**: liberado ao concluir a campanha; pode ser impresso (aba no Gerenciador de Tarefas).
 
@@ -50,6 +50,8 @@ src/
     testing/       Executor de testes do projeto simulado
   game/            Dados do jogo: missões, capítulos, conquistas, eventos,
                    progressão de carreira, avaliação de objetivos
+  github/          GitHub simulado: contas, repositórios hospedados, pull requests,
+                   revisões, issues, estrelas e seguidores (funções sobre o VirtualFS)
   store/           Estado global (Zustand + persistência em localStorage)
   desktop/         Área de trabalho sem React: catálogo de apps, gerenciador de
                    janelas (funções puras sobre estado imutável), store de janelas
@@ -61,7 +63,8 @@ src/
     apps/          Conteúdo de cada app aberto em uma janela
     workspace/     Explorador, editor Monaco, terminal xterm.js
     panels/        Missões, email, grafo de branches, conquistas, certificado
-e2e/               Testes Playwright da campanha
+    github/        Aplicativo GitHub: conta, repositórios, código, PRs e issues
+e2e/               Testes Playwright da campanha e do GitHub
 ```
 
 Pontos de decisão:
@@ -74,8 +77,8 @@ Pontos de decisão:
 
 Resultado da última execução:
 
-- **Vitest**: 15 arquivos, 337 testes, todos passando. Cobrem o motor Git (repositório, integração, remotos, bare), o parser e o Shell do terminal, os comandos, o interpretador de linguagem, o executor de testes, as missões (cada uma com script de solução), o store, o gerenciador de janelas, o calendário e o histórico e endereços do navegador.
-- **Playwright**: 9 testes na campanha. Carregamento com barra de tarefas e email de boas-vindas, menu Iniciar, `pwd`/`help`/Tab, conclusão da missão 1 com XP, troca de modo, controles de janela (minimizar mantém o estado do terminal, arrastar, maximizar, fechar), editor com Monaco local, navegador (endereço, links, voltar/avançar, página não encontrada) e layout de 390px sem overflow horizontal.
+- **Vitest**: 18 arquivos, 357 testes, todos passando. Cobrem o motor Git (repositório, integração, remotos, bare), o parser e o Shell do terminal, os comandos (inclusive `gh` e `git push` para repositórios hospedados), o GitHub simulado (contas, repositórios, branches, PRs, revisões, issues), o interpretador de linguagem, o executor de testes, as missões (cada uma com script de solução), o store, o gerenciador de janelas, o calendário e o histórico e endereços do navegador.
+- **Playwright**: 12 testes. Na campanha (9): carregamento com barra de tarefas e email de boas-vindas, menu Iniciar, `pwd`/`help`/Tab, conclusão da missão 1 com XP, troca de modo, controles de janela (minimizar mantém o estado do terminal, arrastar, maximizar, fechar), editor com Monaco local, navegador (endereço, links, voltar/avançar, página não encontrada) e layout de 390px sem overflow horizontal. No GitHub (3): criação de conta e repositório, validação de nome, estrela e issue; `git push` seguido de PR mesclado pelo app; layout de 390px.
 
 O build de produção passa. Os screenshots de 1280×800 e 390px foram conferidos visualmente.
 
@@ -85,7 +88,7 @@ O build de produção passa. Os screenshots de 1280×800 e 390px foram conferido
 - Merge de três vias é feito por arquivo; não há granularidade por trecho (hunk). Conflitos são marcados no arquivo inteiro.
 - Não há `.gitignore`, `git clone` no terminal nem `restore --staged` com `--source`.
 - `checkout` usa heurística para distinguir branch de caminho.
-- O `gh` é simulado: não há rede nem autenticação real; os pull requests ficam em `.git/pulls.json` do projeto simulado.
+- O GitHub e o `gh` são simulados: não há rede nem autenticação real. Repositórios criados no GitHub simulado (URL `https://github.devexe.local/<conta>/<repo>.git`) guardam pull requests, issues, estrelas e pushes no próprio GitHub simulado. Os pull requests do remoto da campanha continuam em `.git/pulls.json` do projeto. Conflitos são resolvidos no terminal (`git fetch`, `git merge`, `git push`); o app só lista os arquivos em conflito.
 - O interpretador JavaScript aceita um subconjunto: sem classes, template literals e arrow functions.
 - Todos os arquivos do jogo compartilham um escopo global.
 - O bundle de produção tem cerca de 4,8 MB (minificado) por causa do Monaco; o carregamento sob demanda do editor ainda não foi implementado.
