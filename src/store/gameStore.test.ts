@@ -1,0 +1,185 @@
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { VirtualFS } from '../engine/fs/VirtualFS';
+import { ACHIEVEMENTS } from '../game/achievements';
+import { CAMPAIGN_MISSIONS } from '../game/missions';
+import { activeMissions, campaignFinished, completeInput, promptFor, useGameStore } from './gameStore';
+
+const store = () => useGameStore.getState();
+const first = CAMPAIGN_MISSIONS[0];
+const second = CAMPAIGN_MISSIONS[1];
+
+beforeEach(() => {
+  vi.spyOn(Math, 'random').mockReturnValue(0.99);
+  localStorage.clear();
+  store().resetAll();
+});
+
+describe('bootstrap e estado inicial', () => {
+  it('inicia a primeira missão com briefing no inbox', () => {
+    expect(store().startedMissions).toContain(first.id);
+    const briefing = store().inbox.filter((m) => m.missionId === first.id);
+    expect(briefing).toHaveLength(first.briefing.length);
+    expect(briefing[0].text).toBe(first.briefing[0].text);
+    expect(activeMissions(store())[0].id).toBe(first.id);
+    expect(campaignFinished(store())).toBe(false);
+  });
+
+  it('resetAll restaura xp, missões e inbox e reinicia a primeira missão', () => {
+    store().runCommand('cd loja');
+    store().runCommand('mkdir src');
+    expect(store().xp).toBeGreaterThan(0);
+    store().resetAll();
+    expect(store().xp).toBe(0);
+    expect(store().completedMissions).toEqual([]);
+    expect(store().commandCount).toBe(0);
+    expect(store().unlockedAchievements).toEqual([]);
+    expect(store().startedMissions).toEqual([first.id]);
+    expect(store().inbox.every((m) => m.missionId === first.id)).toBe(true);
+    expect(store().inbox.length).toBe(first.briefing.length);
+  });
+});
+
+describe('runCommand', () => {
+  it('retorna o resultado do shell e incrementa commandCount', () => {
+    const result = store().runCommand('pwd');
+    expect(result.stdout).toContain('/home/dev');
+    expect(result.exitCode).toBe(0);
+    expect(store().commandCount).toBe(1);
+    store().runCommand('ls');
+    expect(store().commandCount).toBe(2);
+  });
+
+  it('conclui a primeira missão, soma XP e inicia a próxima', () => {
+    store().runCommand('cd loja');
+    expect(store().completedMissions).toEqual([]);
+    store().runCommand('mkdir src');
+    expect(store().completedMissions).toContain(first.id);
+    expect(store().xp).toBeGreaterThanOrEqual(first.xp);
+    expect(store().startedMissions).toContain(second.id);
+    expect(store().inbox.some((m) => m.missionId === second.id)).toBe(true);
+    expect(activeMissions(store())[0].id).toBe(second.id);
+  });
+});
+
+describe('saveFile', () => {
+  it('grava no fs da campanha e dispara a verificação das missões', () => {
+    store().runCommand('cd loja');
+    store().runCommand('mkdir src');
+    store().runCommand('mkdir docs');
+    expect(store().completedMissions).toEqual([first.id]);
+    store().saveFile('/home/dev/loja/src/loja.js', "const nomeDaLoja = 'Loja Ágil';\n");
+    const fs = new VirtualFS(store().worlds.campaign.fs);
+    expect(fs.readFile('/home/dev/loja/src/loja.js')).toContain('nomeDaLoja');
+    expect(store().completedMissions).toContain(second.id);
+  });
+
+  it('no sandbox grava só no fs do sandbox', () => {
+    store().setMode('sandbox');
+    store().saveFile('/home/dev/a.txt', 'oi');
+    expect(new VirtualFS(store().worlds.sandbox.fs).readFile('/home/dev/a.txt')).toBe('oi');
+    expect(new VirtualFS(store().worlds.campaign.fs).exists('/home/dev/a.txt')).toBe(false);
+  });
+});
+
+describe('conquistas', () => {
+  it('git init desbloqueia primeiro-repositorio uma única vez', () => {
+    const ach = ACHIEVEMENTS.find((a) => a.id === 'primeiro-repositorio')!;
+    store().setMode('sandbox');
+    store().runCommand('mkdir proj');
+    store().runCommand('cd proj');
+    const xp0 = store().xp;
+    expect(store().runCommand('git init').exitCode).toBe(0);
+    expect(store().unlockedAchievements.filter((id) => id === 'primeiro-repositorio')).toHaveLength(1);
+    expect(store().xp).toBe(xp0 + ach.xp);
+    store().runCommand('git init');
+    expect(store().unlockedAchievements.filter((id) => id === 'primeiro-repositorio')).toHaveLength(1);
+    expect(store().xp).toBe(xp0 + ach.xp);
+  });
+});
+
+describe('requestHint', () => {
+  it('entrega dicas em ordem, conta uso e retorna null ao esgotar', () => {
+    for (let i = 0; i < first.hints.length; i++) {
+      expect(store().requestHint(first.id)).toBe(first.hints[i]);
+      expect(store().hintsUsed[first.id]).toBe(i + 1);
+    }
+    expect(store().requestHint(first.id)).toBeNull();
+    expect(store().hintsUsed[first.id]).toBe(first.hints.length);
+  });
+
+  it('retorna null para missão desconhecida', () => {
+    expect(store().requestHint('nao-existe')).toBeNull();
+    expect(store().hintsUsed['nao-existe']).toBeUndefined();
+  });
+});
+
+describe('isolamento de modos', () => {
+  it('comandos no sandbox não alteram o mundo da campanha nem concluem missões', () => {
+    const before = JSON.stringify(store().worlds.campaign);
+    store().setMode('sandbox');
+    store().runCommand('mkdir teste');
+    store().runCommand('mkdir src');
+    expect(JSON.stringify(store().worlds.campaign)).toBe(before);
+    expect(new VirtualFS(store().worlds.sandbox.fs).isDir('/home/dev/teste')).toBe(true);
+    expect(store().completedMissions).toEqual([]);
+  });
+
+  it('voltar para a campanha restaura o comportamento de campanha', () => {
+    store().setMode('sandbox');
+    store().setMode('campaign');
+    expect(store().mode).toBe('campaign');
+    store().runCommand('cd loja');
+    store().runCommand('mkdir src');
+    expect(store().completedMissions).toContain(first.id);
+  });
+});
+
+describe('completeInput e promptFor', () => {
+  it('sugere comandos pelo prefixo', () => {
+    const candidates = completeInput('gi');
+    expect(candidates.length).toBeGreaterThan(0);
+    expect(candidates).toContain('git');
+  });
+
+  it('prompt mostra o diretório e o branch dentro de um repositório', () => {
+    store().setMode('sandbox');
+    store().runCommand('mkdir proj');
+    store().runCommand('cd proj');
+    expect(promptFor(store())).not.toMatch(/\(.+\)/);
+    store().runCommand('git init');
+    const prompt = promptFor(store());
+    expect(prompt).toContain('proj');
+    expect(prompt).toMatch(/\((main|master)\)/);
+  });
+});
+
+describe('preferências e persistência', () => {
+  it('toggleSound alterna soundOn', () => {
+    expect(store().soundOn).toBe(false);
+    store().toggleSound();
+    expect(store().soundOn).toBe(true);
+    store().toggleSound();
+    expect(store().soundOn).toBe(false);
+  });
+
+  it('setCertificateName aplica trim e limita a 80 caracteres', () => {
+    store().setCertificateName('  Maria Silva  ');
+    expect(store().certificateName).toBe('Maria Silva');
+    store().setCertificateName('a'.repeat(120));
+    expect(store().certificateName).toHaveLength(80);
+  });
+
+  it('persiste xp e worlds sem chaves de função', () => {
+    store().runCommand('cd loja');
+    store().runCommand('mkdir src');
+    const raw = localStorage.getItem('dev-exe-save-v1');
+    expect(raw).not.toBeNull();
+    const saved = JSON.parse(raw as string).state as Record<string, unknown>;
+    expect(saved.xp).toBe(store().xp);
+    expect(saved.worlds).toBeDefined();
+    expect(saved.runCommand).toBeUndefined();
+    expect(Object.values(saved).some((v) => typeof v === 'function')).toBe(false);
+    expect(Object.keys(saved)).not.toContain('saveFile');
+  });
+});
