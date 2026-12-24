@@ -58,6 +58,7 @@ export function Desktop() {
     <div className="dx-wallpaper fixed inset-0 flex flex-col overflow-hidden text-white">
       <div
         ref={areaRef}
+        data-desktop-area
         className="relative min-h-0 flex-1 overflow-hidden"
         onPointerDown={(e) => {
           if (e.target === e.currentTarget) setSelected(null);

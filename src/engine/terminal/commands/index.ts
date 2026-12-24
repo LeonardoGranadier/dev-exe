@@ -33,6 +33,7 @@ export const COMMAND_HELP: CommandHelp[] = [
   },
   { nome: 'touch', uso: 'touch <arquivo...>', descricao: 'cria arquivos vazios que ainda não existem', grupo: 'Sistema de arquivos' },
   { nome: 'cat', uso: 'cat <arquivo...>', descricao: 'mostra o conteúdo de arquivos', grupo: 'Sistema de arquivos' },
+  { nome: 'code', uso: 'code <arquivo>', descricao: 'abre o arquivo no Editor de Código', grupo: 'Sistema de arquivos' },
   {
     nome: 'echo',
     uso: 'echo [texto...]',

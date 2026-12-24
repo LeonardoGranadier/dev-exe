@@ -3,10 +3,16 @@ export interface PageLink {
   url: string;
 }
 
+export interface PageCode {
+  file: string;
+  text: string;
+}
+
 export interface SitePage {
   url: string;
   title: string;
   body: string[];
+  code?: PageCode;
   links: PageLink[];
 }
 
@@ -35,6 +41,10 @@ const PAGES: readonly SitePage[] = [
       'git commit -m "mensagem" grava as mudanças preparadas.',
       'git push envia os commits para o repositório remoto.',
     ],
+    code: {
+      file: 'fluxo-git.sh',
+      text: 'git status\ngit add src/app.js\ngit commit -m "Corrige o nome da loja"\ngit push',
+    },
     links: [{ label: 'Voltar ao início', url: HOME_URL }],
   },
   {
