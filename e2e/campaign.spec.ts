@@ -30,24 +30,37 @@ function watch(page: Page): Watch {
 }
 
 const terminal = (page: Page) => page.getByTestId('terminal');
+const desktopIcons = (page: Page) => page.getByRole('navigation', { name: 'Ícones da área de trabalho' });
+const taskbar = (page: Page) => page.locator('footer[aria-label="Barra de tarefas"]');
+const windowOf = (page: Page, appId: string) => page.locator(`section[data-app="${appId}"]`);
 
 async function termText(page: Page): Promise<string> {
   const text = await terminal(page).locator('.xterm-rows').innerText();
-  return text.replace(/ /g, ' ');
+  return text.replace(/ /g, ' ');
 }
 
 async function expectTerminal(page: Page, pattern: RegExp | string) {
   await expect.poll(() => termText(page), { timeout: 15_000 }).toMatch(pattern);
 }
 
+async function bringToFront(page: Page, label: string) {
+  const item = taskbar(page).getByRole('button', { name: new RegExp(`^${label}( \\(minimizado\\))?$`) });
+  if ((await item.getAttribute('aria-pressed')) !== 'true') await item.click();
+}
+
 async function run(page: Page, command: string) {
+  await bringToFront(page, 'Terminal');
   await terminal(page).click();
   await page.keyboard.type(command);
   await page.keyboard.press('Enter');
 }
 
+async function openApp(page: Page, label: string) {
+  await desktopIcons(page).getByRole('button', { name: label, exact: true }).dblclick({ position: { x: 8, y: 8 } });
+}
+
 async function xp(page: Page): Promise<number> {
-  const label = await page.getByLabel(/pontos de experiência/).getAttribute('aria-label');
+  const label = await page.getByLabel(/pontos de experiência/).first().getAttribute('aria-label');
   return Number(/(\d+)/.exec(label ?? '')?.[1] ?? NaN);
 }
 
@@ -65,19 +78,25 @@ function assertClean(w: Watch) {
 }
 
 test.describe('desktop golden path', () => {
-  test('loads cleanly and shows HUD + briefing', async ({ page }) => {
+  test('loads cleanly with taskbar, clock and welcome email', async ({ page }) => {
     const w = await open(page);
-    const header = page.getByRole('banner');
-    await expect(header.getByText('DEV.EXE', { exact: true })).toBeVisible();
-    await expect(header.getByText('Estagiário')).toBeVisible();
-    await expect(header.getByText('0 XP', { exact: true })).toBeVisible();
-
-    await page.getByRole('tab', { name: /Equipe/ }).click();
-    const panel = page.getByRole('tabpanel');
-    await expect(panel.getByText('Lívia').first()).toBeVisible();
-    await expect(panel.getByText(/Bem-vindo à Loja Ágil/)).toBeVisible();
+    await expect(taskbar(page).getByRole('button', { name: 'Terminal', exact: true })).toBeVisible();
+    await expect(taskbar(page).getByRole('button', { name: 'Email', exact: true })).toBeVisible();
+    await expect(taskbar(page).getByLabel(/pontos de experiência/).first()).toHaveText('0 XP');
+    await expect(taskbar(page).locator('time')).toHaveText(/\d{2}:\d{2}/);
+    await expect(windowOf(page, 'email').getByText(/Bem-vindo à Loja Ágil/)).toBeVisible();
 
     await page.screenshot({ path: '/tmp/devexe-shots/desktop-1280x800.png' });
+    assertClean(w);
+  });
+
+  test('start menu opens and closes with Escape', async ({ page }) => {
+    const w = await open(page);
+    const start = taskbar(page).getByRole('button', { name: 'Iniciar', exact: true });
+    await start.click();
+    await expect(page.getByRole('menu', { name: 'Menu Iniciar' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('menu', { name: 'Menu Iniciar' })).toHaveCount(0);
     assertClean(w);
   });
 
@@ -96,6 +115,7 @@ test.describe('desktop golden path', () => {
     await expectTerminal(page, /\bls\b/);
 
     await run(page, 'clear');
+    await bringToFront(page, 'Terminal');
     await terminal(page).click();
     await page.keyboard.type('gi');
     await page.keyboard.press('Tab');
@@ -107,8 +127,10 @@ test.describe('desktop golden path', () => {
   test('mission 1 completes and grants XP', async ({ page }) => {
     const w = await open(page);
     const before = await xp(page);
-    await page.getByRole('tab', { name: 'Missões' }).click();
-    const card = page.getByRole('tabpanel').getByRole('listitem').filter({ hasText: 'Primeiro dia na empresa' }).first();
+    await openApp(page, 'Gerenciador de Tarefas');
+    const manager = windowOf(page, 'taskmanager');
+    await manager.getByRole('tab', { name: 'Missões' }).click();
+    const card = manager.getByRole('tabpanel').getByRole('listitem').filter({ hasText: 'Primeiro dia na empresa' }).first();
     await expect(card).toContainText('em andamento');
 
     await run(page, 'cd loja');
@@ -116,13 +138,10 @@ test.describe('desktop golden path', () => {
 
     await expect(card).toContainText('concluída');
     await expect.poll(() => xp(page)).toBeGreaterThanOrEqual(before + 40);
-    const next = page.getByRole('tabpanel').getByRole('listitem').filter({ hasText: 'Organizando o projeto' }).first();
+    const next = manager.getByRole('tabpanel').getByRole('listitem').filter({ hasText: 'Organizando o projeto' }).first();
     await expect(next).toContainText('em andamento');
 
-    // With the unread badge on "Equipe", all side-panel tabs still fit without scrolling.
-    const tabsFit = await page
-      .getByRole('tablist', { name: 'Painéis' })
-      .evaluate((el) => el.scrollWidth <= el.clientWidth);
+    const tabsFit = await manager.getByRole('tablist', { name: 'Painéis' }).evaluate((el) => el.scrollWidth <= el.clientWidth);
     expect(tabsFit).toBe(true);
 
     await page.screenshot({ path: '/tmp/devexe-shots/desktop-after-m1.png' });
@@ -131,38 +150,81 @@ test.describe('desktop golden path', () => {
 
   test('switching to sandbox and back', async ({ page }) => {
     const w = await open(page);
-    const modes = page.getByRole('group', { name: 'Modo de jogo' });
+    await openApp(page, 'Configurações');
+    const modes = windowOf(page, 'settings').getByRole('group', { name: 'Modo de jogo' });
     await modes.getByRole('button', { name: 'Sandbox' }).click();
     await expect(modes.getByRole('button', { name: 'Sandbox' })).toHaveAttribute('aria-pressed', 'true');
     await expectTerminal(page, /Modo sandbox/);
-    await expect(page.getByRole('tabpanel').getByText('Modo sandbox', { exact: true })).toBeVisible();
     await run(page, 'mkdir brinquedo');
-    await expect(page.getByRole('navigation', { name: 'Explorador de arquivos' }).getByText('brinquedo')).toBeVisible();
 
+    await openApp(page, 'Editor de Código');
+    const explorer = windowOf(page, 'editor').getByRole('navigation', { name: 'Explorador de arquivos' });
+    await expect(explorer.getByText('brinquedo')).toBeVisible();
+
+    await openApp(page, 'Configurações');
     await modes.getByRole('button', { name: 'Campanha' }).click();
     await expect(modes.getByRole('button', { name: 'Campanha' })).toHaveAttribute('aria-pressed', 'true');
     await expectTerminal(page, /Modo campanha/);
-    const explorer = page.getByRole('navigation', { name: 'Explorador de arquivos' });
     await expect(explorer.getByText('loja')).toBeVisible();
     await expect(explorer.getByText('brinquedo')).toHaveCount(0);
-    await expect(page.getByRole('tabpanel').getByText('Primeiro dia na empresa', { exact: true })).toBeVisible();
+    assertClean(w);
+  });
+
+  test('window controls: minimize keeps state, drag, maximize, close', async ({ page }) => {
+    const w = await open(page);
+    await run(page, 'pwd');
+    await expectTerminal(page, /^\/home\/dev\s*$/m);
+
+    const term = windowOf(page, 'terminal');
+    await term.getByRole('button', { name: 'Minimizar' }).click();
+    await expect(term).toBeHidden();
+    await bringToFront(page, 'Terminal');
+    await expect(term).toBeVisible();
+    await expectTerminal(page, /^\/home\/dev\s*$/m);
+
+    const before = await term.boundingBox();
+    const grip = await term.locator('.dx-titlebar').boundingBox();
+    expect(before && grip).toBeTruthy();
+    const gy = grip!.y + grip!.height / 2;
+    await page.mouse.move(grip!.x + 40, gy);
+    await page.mouse.down();
+    await page.mouse.move(grip!.x + 140, gy + 60, { steps: 6 });
+    await page.mouse.up();
+    const dragged = await term.boundingBox();
+    expect(dragged!.x).toBeGreaterThan(before!.x + 80);
+    expect(dragged!.y).toBeGreaterThan(before!.y + 40);
+
+    await term.getByRole('button', { name: 'Maximizar' }).click();
+    const maxed = await term.boundingBox();
+    expect(maxed!.x).toBeLessThanOrEqual(1);
+    expect(maxed!.width).toBeGreaterThanOrEqual(1270);
+    await term.getByRole('button', { name: 'Restaurar' }).click();
+    const restored = await term.boundingBox();
+    expect(restored!.width).toBeLessThan(maxed!.width);
+
+    await term.getByRole('button', { name: 'Fechar' }).click();
+    await expect(term).toHaveCount(0);
+    await expect(taskbar(page).getByRole('button', { name: /^Terminal/ })).toHaveCount(0);
     assertClean(w);
   });
 
   test('editor opens a file from the explorer (Monaco served locally)', async ({ page }) => {
     const w = await open(page);
-    const explorer = page.getByRole('navigation', { name: 'Explorador de arquivos' });
-    await explorer.getByRole('button', { name: 'README.md' }).click();
+    await openApp(page, 'Editor de Código');
+    const editorWindow = windowOf(page, 'editor');
+    await editorWindow.getByRole('navigation', { name: 'Explorador de arquivos' }).getByRole('button', { name: 'README.md' }).click();
     const editor = page.locator('.monaco-editor .view-lines');
     await expect(editor).toBeVisible({ timeout: 30_000 });
     await expect(editor).toContainText('Loja Ágil', { timeout: 30_000 });
-    await expect(page.getByRole('tab', { name: /README\.md/ })).toBeVisible();
+    await expect(editorWindow.getByRole('tab', { name: /README\.md/ })).toBeVisible();
 
     // Campaign files must not linger as broken tabs in the sandbox world.
-    await page.getByRole('button', { name: 'Sandbox' }).click();
-    await expect(page.getByRole('tab', { name: /README\.md/ })).toHaveCount(0);
+    await openApp(page, 'Configurações');
+    const modes = windowOf(page, 'settings').getByRole('group', { name: 'Modo de jogo' });
+    await modes.getByRole('button', { name: 'Sandbox' }).click();
+    await expect(editorWindow.getByRole('tab', { name: /README\.md/ })).toHaveCount(0);
     await expect(page.getByText(/não existe mais no disco/)).toHaveCount(0);
-    await page.getByRole('button', { name: 'Campanha' }).click();
+    await modes.getByRole('button', { name: 'Campanha' }).click();
     assertClean(w);
   });
 });
@@ -170,7 +232,7 @@ test.describe('desktop golden path', () => {
 test.describe('mobile 390px', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: false, hasTouch: true });
 
-  test('layout stacks without horizontal overflow', async ({ page }) => {
+  test('maximized windows fit without horizontal overflow', async ({ page }) => {
     const w = await open(page);
     const overflow = await page.evaluate(() => ({
       scroll: document.documentElement.scrollWidth,
@@ -179,24 +241,23 @@ test.describe('mobile 390px', () => {
     expect(overflow.scroll).toBeLessThanOrEqual(overflow.client);
 
     const term = await terminal(page).boundingBox();
-    const tabs = await page.getByRole('tablist', { name: 'Painéis' }).boundingBox();
-    expect(term && tabs).toBeTruthy();
-    expect(tabs!.y).toBeGreaterThan(term!.y);
+    expect(term).toBeTruthy();
     expect(term!.height).toBeGreaterThan(120);
-    await expect(page.getByRole('banner').getByText('DEV.EXE', { exact: true })).toBeVisible();
+    const clock = await taskbar(page).locator('time').boundingBox();
+    expect(clock!.x + clock!.width).toBeLessThanOrEqual(390);
 
     await run(page, 'pwd');
     await expectTerminal(page, /^\/home\/dev\s*$/m);
 
-    // Open a file via the mobile "Arquivos" toggle.
-    await page.getByRole('button', { name: 'Arquivos' }).click();
-    await page.getByRole('navigation', { name: 'Explorador de arquivos' }).getByRole('button', { name: 'README.md' }).click();
+    // Minimize the maximized terminal so the desktop icons are reachable, then open the editor.
+    await windowOf(page, 'terminal').getByRole('button', { name: 'Minimizar' }).click();
+    await openApp(page, 'Editor de Código');
+    await windowOf(page, 'editor').getByRole('navigation', { name: 'Explorador de arquivos' }).getByRole('button', { name: 'README.md' }).click();
     await expect(page.locator('.monaco-editor .view-lines')).toContainText('Loja Ágil', { timeout: 30_000 });
 
     const after = await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
     expect(after).toBe(true);
-    await page.getByRole('tab', { name: 'Terminal' }).click();
-    await page.screenshot({ path: '/tmp/devexe-shots/mobile-390.png', fullPage: true });
+    await page.screenshot({ path: '/tmp/devexe-shots/mobile-390.png' });
     assertClean(w);
   });
 });

@@ -1,0 +1,82 @@
+.dx-wallpaper {
+  background:
+    radial-gradient(70% 45% at 18% 108%, rgba(186, 232, 164, 0.95) 0%, rgba(186, 232, 164, 0) 70%),
+    radial-gradient(60% 40% at 88% 104%, rgba(128, 196, 118, 0.9) 0%, rgba(128, 196, 118, 0) 72%),
+    radial-gradient(55% 35% at 52% 98%, rgba(96, 170, 96, 0.85) 0%, rgba(96, 170, 96, 0) 70%),
+    radial-gradient(120% 70% at 50% -20%, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0) 60%),
+    linear-gradient(180deg, #2f6fb0 0%, #5fa6dc 45%, #a9d9ef 75%, #d9f0e0 100%);
+}
+
+.dx-titlebar {
+  background: linear-gradient(180deg, #e7f1fb 0%, #c7dcf1 52%, #b3cde8 100%);
+}
+
+.dx-taskbar {
+  background: linear-gradient(180deg, rgba(52, 72, 98, 0.96) 0%, rgba(22, 34, 50, 0.98) 100%);
+  border-top: 1px solid rgba(146, 180, 215, 0.45);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.dx-taskbar-item {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.03));
+  border: 1px solid rgba(146, 180, 215, 0.25);
+}
+
+.dx-taskbar-item[aria-pressed='true'] {
+  background: linear-gradient(180deg, rgba(120, 178, 230, 0.45), rgba(60, 110, 165, 0.45));
+  border-color: rgba(170, 210, 245, 0.7);
+}
+
+.dx-panel {
+  background: linear-gradient(180deg, rgba(232, 241, 250, 0.96), rgba(200, 220, 240, 0.96));
+  border: 1px solid #6f8fb3;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+}
+
+.dx-toast {
+  background: linear-gradient(180deg, rgba(246, 250, 254, 0.98), rgba(214, 230, 245, 0.98));
+  border: 1px solid #6f8fb3;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.dx-start-button {
+  background: radial-gradient(circle at 35% 30%, #c9f2b8 0%, #4fb05a 55%, #2d6e35 100%);
+  box-shadow: inset 0 -2px 3px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(0, 0, 0, 0.35);
+}
+
+@keyframes dx-window-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.dx-window-enter {
+  animation: dx-window-in 180ms ease-out;
+}
+
+@keyframes dx-toast-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.dx-toast-enter {
+  animation: dx-toast-in 220ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dx-window-enter,
+  .dx-toast-enter {
+    animation: none;
+  }
+}
