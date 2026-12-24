@@ -5,6 +5,7 @@ import { EditorApp } from './EditorApp';
 import { EmailApp } from './EmailApp';
 import { SettingsApp } from './SettingsApp';
 import { TaskManagerApp } from './TaskManagerApp';
+import { GithubApp } from '../github/GithubApp';
 
 export function AppContent({ appId }: { appId: AppId }) {
   switch (appId) {
@@ -20,6 +21,8 @@ export function AppContent({ appId }: { appId: AppId }) {
       return <EmailApp />;
     case 'settings':
       return <SettingsApp />;
+    case 'github':
+      return <GithubApp />;
     default:
       return (
         <div className="flex h-full items-center justify-center bg-zinc-950 p-6 text-center text-sm text-zinc-500">

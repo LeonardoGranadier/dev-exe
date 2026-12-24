@@ -1,5 +1,8 @@
+import { assertPushAllowed, recordPush } from '../../../github/hub';
 import { GitError } from '../../git/errors';
 import type { GitRepository } from '../../git/GitRepository';
+import { hubRepoDir } from '../../git/hosts';
+import { readRef } from '../../git/store';
 import type { MergeResult, PickResult, RebaseResult } from '../../git/types';
 import type { CommandContext, CommandResult } from '../../types';
 import {
@@ -223,11 +226,20 @@ export function pushCommand(args: string[], { fs, session }: CommandContext): Co
   const name = operands[1] ?? repo.currentBranch();
   if (name === null) return gitUsage('fatal: você não está em nenhuma branch');
   const url = repo.remotes().find((entry) => entry.name === remote)?.url ?? remote;
+  const hostedDir = hubRepoDir(url);
+  const pusher = hostedDir === null ? null : assertPushAllowed(fs, hostedDir);
+  const hostedBefore = hostedDir === null ? null : readRef(fs, hostedDir, `refs/heads/${name}`);
   const findSha = (): string | undefined => repo.remoteBranches(remote).find((entry) => entry.name === name)?.sha;
   const before = findSha();
 
   repo.push(remote, name, { setUpstream, force });
   const after = findSha();
+  if (hostedDir !== null && pusher !== null) {
+    const hostedAfter = readRef(fs, hostedDir, `refs/heads/${name}`);
+    if (hostedAfter !== null) {
+      recordPush(fs, hostedDir, { user: pusher, branch: name, before: hostedBefore, after: hostedAfter });
+    }
+  }
 
   const lines = [`To ${url}`];
   if (before === undefined) lines.push(` * [nova branch]      ${name} -> ${name}`);

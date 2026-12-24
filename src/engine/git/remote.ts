@@ -3,6 +3,7 @@ import { GitError } from './errors';
 import { isAncestor } from './graph';
 import { mergeInto } from './integrate';
 import { hasObject, objectsDir } from './objects';
+import { remoteDirOf } from './hosts';
 import {
   childPath,
   listRefs,
@@ -38,7 +39,7 @@ export function addRemote(ctx: RepoContext, name: string, url: string): void {
 function remoteGitDir(ctx: RepoContext, name: string): string {
   const url = readConfig(ctx.fs, ctx.gitDir).get(`remote.${name}.url`);
   if (url === undefined) throw new GitError(`fatal: '${name}' does not appear to be a git repository`);
-  const bare = url.replace(/\/+$/, '') || '/';
+  const bare = remoteDirOf(url);
   if (!ctx.fs.isFile(childPath(bare, 'HEAD')) || !ctx.fs.isDir(objectsDir(bare))) {
     throw new GitError(`fatal: '${url}' does not appear to be a git repository\nfatal: Could not read from remote repository.`);
   }

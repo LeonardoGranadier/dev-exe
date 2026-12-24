@@ -46,6 +46,7 @@ export interface GameState {
   bootstrap: () => void;
   runCommand: (line: string) => CommandResult;
   saveFile: (path: string, content: string, mode?: GameMode) => void;
+  mutateWorld: (mutate: (fs: VirtualFS) => void) => void;
   openFile: (path: string) => void;
   closeFile: (path: string) => void;
   requestHint: (missionId: string) => string | null;
@@ -267,6 +268,14 @@ export const useGameStore = create<GameState>()(
           }
           if (get().mode === 'campaign') checkCampaign();
           return result;
+        },
+
+        mutateWorld: (mutate) => {
+          const state = get();
+          const world = state.worlds[state.mode];
+          const fs = new VirtualFS(world.fs);
+          mutate(fs);
+          set({ worlds: { ...state.worlds, [state.mode]: { ...world, fs: fs.snapshot() } } });
         },
 
         saveFile: (path, content, mode) => {
