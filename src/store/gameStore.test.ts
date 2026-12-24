@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { VirtualFS } from '../engine/fs/VirtualFS';
 import { ACHIEVEMENTS } from '../game/achievements';
-import { CAMPAIGN_MISSIONS } from '../game/missions';
+import { CAMPAIGN_MISSIONS, CHAPTERS } from '../game/missions';
 import { activeMissions, campaignFinished, completeInput, promptFor, useGameStore } from './gameStore';
 
 const store = () => useGameStore.getState();
@@ -34,9 +34,10 @@ describe('bootstrap e estado inicial', () => {
     expect(store().completedMissions).toEqual([]);
     expect(store().commandCount).toBe(0);
     expect(store().unlockedAchievements).toEqual([]);
+    expect(store().gameDay).toBe(0);
     expect(store().startedMissions).toEqual([first.id]);
-    expect(store().inbox.every((m) => m.missionId === first.id)).toBe(true);
-    expect(store().inbox.length).toBe(first.briefing.length);
+    expect(store().inbox.filter((m) => m.missionId === first.id)).toHaveLength(first.briefing.length);
+    expect(store().inbox).toHaveLength(first.briefing.length + 1);
   });
 });
 
@@ -218,5 +219,44 @@ describe('preferências e persistência', () => {
     expect(saved.runCommand).toBeUndefined();
     expect(Object.values(saved).some((v) => typeof v === 'function')).toBe(false);
     expect(Object.keys(saved)).not.toContain('saveFile');
+  });
+});
+
+describe('calendário e narrativa', () => {
+  it('avança um dia útil por missão de campanha', () => {
+    expect(store().gameDay).toBe(0);
+    store().runCommand('cd loja');
+    store().runCommand('mkdir src');
+    expect(store().gameDay).toBe(1);
+  });
+
+  it('abre o capítulo com a mensagem da equipe antes do briefing da primeira missão', () => {
+    const intro = CHAPTERS[0].intro;
+    const messages = store().inbox.map((m) => m.text);
+    expect(messages.indexOf(intro)).toBeGreaterThanOrEqual(0);
+    expect(messages.indexOf(intro)).toBeLessThan(messages.indexOf(first.briefing[0].text));
+  });
+
+  it('não repete a abertura de capítulo dentro do mesmo capítulo', () => {
+    store().runCommand('cd loja');
+    store().runCommand('mkdir src');
+    const intros = store().inbox.filter((m) => m.text === CHAPTERS[0].intro);
+    expect(intros).toHaveLength(1);
+  });
+});
+
+describe('promoção de carreira', () => {
+  it('avisa no inbox quando o XP cruza o nível seguinte', () => {
+    useGameStore.setState({ xp: 250 - first.xp });
+    store().runCommand('cd loja');
+    store().runCommand('mkdir src');
+    expect(store().xp).toBeGreaterThanOrEqual(250);
+    expect(store().inbox.some((m) => m.text === 'Promoção: agora você é Desenvolvedor Júnior.')).toBe(true);
+  });
+
+  it('não avisa quando o XP não muda de nível', () => {
+    store().runCommand('cd loja');
+    store().runCommand('mkdir src');
+    expect(store().inbox.some((m) => m.text.startsWith('Promoção'))).toBe(false);
   });
 });

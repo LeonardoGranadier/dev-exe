@@ -1,6 +1,6 @@
 import { useEffect, useState, type RefObject } from 'react';
 import { APPS, appDef } from '../../desktop/apps';
-import { formatClock, formatShortDate } from '../../desktop/calendar';
+import { formatClock, formatShortDate, gameDate } from '../../desktop/calendar';
 import { useDesktopStore } from '../../desktop/desktopStore';
 import { useGameStore } from '../../store/gameStore';
 import { careerFromXp } from '../../game/progression';
@@ -33,6 +33,7 @@ function SoundIcon({ on }: { on: boolean }) {
 
 function Tray() {
   const xp = useGameStore((s) => s.xp);
+  const gameDay = useGameStore((s) => s.gameDay);
   const soundOn = useGameStore((s) => s.soundOn);
   const toggleSound = useGameStore((s) => s.toggleSound);
   const now = useNow(1000);
@@ -77,10 +78,10 @@ function Tray() {
       <time
         dateTime={now.toISOString()}
         className="flex min-w-[4.5rem] flex-col items-center leading-tight"
-        title={formatShortDate(now)}
+        title={formatShortDate(gameDate(gameDay))}
       >
         <span className="font-semibold">{formatClock(now)}</span>
-        <span className="hidden text-white/70 sm:block">{formatShortDate(now)}</span>
+        <span className="hidden text-white/70 sm:block">{formatShortDate(gameDate(gameDay))}</span>
       </time>
     </div>
   );

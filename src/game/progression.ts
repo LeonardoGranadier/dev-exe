@@ -19,6 +19,12 @@ export interface CareerStatus {
   progress: number;
 }
 
+export function promotionBetween(xpBefore: number, xpAfter: number): CareerLevel | null {
+  const before = careerFromXp(xpBefore).level;
+  const after = careerFromXp(xpAfter).level;
+  return after > before ? CAREER_LEVELS[after - 1] : null;
+}
+
 export function careerFromXp(xp: number): CareerStatus {
   let index = 0;
   for (let i = 0; i < CAREER_LEVELS.length; i++) {
