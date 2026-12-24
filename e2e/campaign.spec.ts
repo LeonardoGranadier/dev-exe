@@ -174,6 +174,29 @@ test.describe('desktop golden path', () => {
     assertClean(w);
   });
 
+  test('chapter 1 opens with the team message and closes with its outro', async ({ page }) => {
+    const w = await open(page);
+    await openApp(page, 'Email');
+    await expect(page.getByText('Seja bem-vindo à Loja Ágil.')).toBeVisible();
+
+    await run(page, 'cd loja');
+    await run(page, 'mkdir src');
+    await run(page, 'mkdir docs');
+    await run(page, `echo 'const nomeDaLoja = "Loja Ágil";' > src/loja.js`);
+    await run(page, 'git init');
+    await run(page, 'git add .');
+    await run(page, 'git commit -m "primeiro commit"');
+    await run(page, 'git remote add origin /home/dev/servidor/loja.git');
+    await run(page, 'git push -u origin main');
+    await run(page, `echo '## Como rodar' >> README.md`);
+    await run(page, 'git add README.md');
+    await run(page, 'git commit -m "docs: como rodar"');
+
+    await expect(page.getByText('Primeiro dia concluído.')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('region', { name: 'Email' }).getByText('Chegou a hora de trabalhar em')).toBeVisible();
+    assertClean(w);
+  });
+
   test('switching to sandbox and back', async ({ page }) => {
     const w = await open(page);
     await openApp(page, 'Configurações');
