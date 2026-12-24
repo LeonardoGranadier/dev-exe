@@ -9,9 +9,12 @@ import type { CommandResult, Mission, ShellSession, TeamMessage } from '../engin
 import { ACHIEVEMENTS, type GameEvent } from '../game/achievements';
 import { evaluateMission, missionContext, type MissionEvaluation } from '../game/evaluate';
 import { pickTeamEvent } from '../game/events';
-import { ALL_MISSIONS, CAMPAIGN_MISSIONS, getMission } from '../game/missions';
+import { promotionBetween } from '../game/progression';
+import { ALL_MISSIONS, CAMPAIGN_MISSIONS, chapterOf, getMission, isChapterEnd, isChapterStart } from '../game/missions';
 import { createInitialFs } from '../game/world';
 import { playSound } from '../game/sound';
+
+const NARRATOR = { from: 'Lívia', role: 'Tech Lead' };
 
 export type GameMode = 'campaign' | 'sandbox';
 
@@ -34,6 +37,7 @@ export interface GameState {
   completedMissions: string[];
   unlockedAchievements: string[];
   xp: number;
+  gameDay: number;
   hintsUsed: Record<string, number>;
   commandCount: number;
   inbox: InboxMessage[];
@@ -151,6 +155,21 @@ export function campaignFinished(state: Pick<GameState, 'completedMissions'>): b
 export const useGameStore = create<GameState>()(
   persist(
     (set, get) => {
+      function addXp(amount: number): void {
+        const before = get().xp;
+        const after = before + amount;
+        set({ xp: after });
+        const promoted = promotionBetween(before, after);
+        if (promoted) {
+          set({
+            inbox: capInbox([
+              ...get().inbox,
+              inboxEntry('Sistema', 'Carreira', `Promoção: agora você é ${promoted.title}.`),
+            ]),
+          });
+        }
+      }
+
       function applyEvent(event: GameEvent): void {
         const state = get();
         const newlyUnlocked = ACHIEVEMENTS.filter(
@@ -163,9 +182,9 @@ export const useGameStore = create<GameState>()(
         );
         set({
           unlockedAchievements: [...state.unlockedAchievements, ...newlyUnlocked.map((a) => a.id)],
-          xp: state.xp + xpGain,
           inbox: capInbox([...state.inbox, ...notes]),
         });
+        addXp(xpGain);
         if (state.soundOn) playSound('unlock');
       }
 
@@ -177,11 +196,13 @@ export const useGameStore = create<GameState>()(
         const world = state.worlds.campaign;
         const vfs = new VirtualFS(world.fs);
         pending.setup?.(vfs);
+        const chapter = pending.secret !== true && isChapterStart(pending) ? chapterOf(pending) : undefined;
+        const intro = chapter ? [inboxEntry(NARRATOR.from, NARRATOR.role, chapter.intro)] : [];
         const briefing = pending.briefing.map((msg) => inboxEntry(msg.from, msg.role, msg.text, pending.id));
         set({
           worlds: { ...state.worlds, campaign: { ...world, fs: vfs.snapshot() } },
           startedMissions: [...state.startedMissions, pending.id],
-          inbox: capInbox([...state.inbox, ...briefing]),
+          inbox: capInbox([...state.inbox, ...intro, ...briefing]),
         });
         startMissionIfNeeded();
       }
@@ -189,14 +210,19 @@ export const useGameStore = create<GameState>()(
       function completeMission(mission: Mission): void {
         const state = get();
         const usedHints = (state.hintsUsed[mission.id] ?? 0) > 0;
+        const isCampaign = mission.secret !== true;
+        const chapter = isCampaign && isChapterEnd(mission) ? chapterOf(mission) : undefined;
+        const outro = chapter ? [inboxEntry(NARRATOR.from, NARRATOR.role, chapter.outro)] : [];
         set({
           completedMissions: [...state.completedMissions, mission.id],
-          xp: state.xp + mission.xp,
+          gameDay: isCampaign ? state.gameDay + 1 : state.gameDay,
           inbox: capInbox([
             ...state.inbox,
             inboxEntry('Sistema', 'Carreira', `Missão concluída: ${mission.title} (+${mission.xp} XP)`, mission.id),
+            ...outro,
           ]),
         });
+        addXp(mission.xp);
         if (get().soundOn) playSound('success');
         applyEvent({ type: 'mission-complete', missionId: mission.id, usedHints });
         if (campaignFinished(get()) && !get().campaignAnnounced) {
@@ -229,9 +255,9 @@ export const useGameStore = create<GameState>()(
         if (!event) return;
         set({
           seenEvents: [...state.seenEvents, event.id],
-          xp: state.xp + event.xp,
           inbox: capInbox([...state.inbox, inboxEntry(event.from, event.role, event.text)]),
         });
+        addXp(event.xp);
       }
 
       return {
@@ -241,6 +267,7 @@ export const useGameStore = create<GameState>()(
         completedMissions: [],
         unlockedAchievements: [],
         xp: 0,
+        gameDay: 0,
         hintsUsed: {},
         commandCount: 0,
         inbox: [],
@@ -362,6 +389,7 @@ export const useGameStore = create<GameState>()(
             completedMissions: [],
             unlockedAchievements: [],
             xp: 0,
+            gameDay: 0,
             hintsUsed: {},
             commandCount: 0,
             inbox: [],
@@ -385,6 +413,7 @@ export const useGameStore = create<GameState>()(
         completedMissions: state.completedMissions,
         unlockedAchievements: state.unlockedAchievements,
         xp: state.xp,
+        gameDay: state.gameDay,
         hintsUsed: state.hintsUsed,
         commandCount: state.commandCount,
         inbox: state.inbox,

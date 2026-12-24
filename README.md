@@ -32,6 +32,7 @@ Para o E2E, o Playwright usa `/usr/bin/chromium` quando o arquivo existe; caso c
 - **Progresso**: XP, carreira, conquistas e missões secretas. Tudo é salvo automaticamente no `localStorage` do navegador.
 - **Área de trabalho**: as janelas podem ser arrastadas, minimizadas, maximizadas e fechadas. Terminal, Editor de Código, Navegador, GitHub, Gerenciador de Tarefas, Email e Configurações já funcionam; Meu Computador, Gerenciador de Arquivos e Lixeira aparecem como "em breve".
 - **Email**: a caixa de entrada recebe os briefings das missões e eventos da equipe, com aviso em toast.
+- **Calendário e narrativa**: a barra mostra a data do jogo, que começa em 02/03/2015 e avança um dia útil a cada missão da campanha. Cada capítulo abre e fecha com uma mensagem da equipe, e a subida de nível de carreira aparece no email.
 - **Editor e Git**: a barra do editor mostra o estado do arquivo aberto no Git (não rastreado, modificado, commitado ou em conflito). No GitHub e no Navegador, o botão "Copiar para o editor" grava o trecho na pasta atual e abre o arquivo.
 - **Certificado**: liberado ao concluir a campanha; pode ser impresso (aba no Gerenciador de Tarefas).
 
@@ -78,7 +79,7 @@ Pontos de decisão:
 
 Resultado da última execução:
 
-- **Vitest**: 20 arquivos, 372 testes, todos passando. Cobrem o motor Git (repositório, integração, remotos, bare), o parser e o Shell do terminal, os comandos (inclusive `gh` e `git push` para repositórios hospedados), o GitHub simulado (contas, repositórios, branches, PRs, revisões, issues), o interpretador de linguagem, o executor de testes, as missões (cada uma com script de solução), o store, o gerenciador de janelas, o calendário e o histórico e endereços do navegador.
+- **Vitest**: 22 arquivos, 387 testes, todos passando. Cobrem o motor Git (repositório, integração, remotos, bare), o parser e o Shell do terminal, os comandos (inclusive `gh` e `git push` para repositórios hospedados), o GitHub simulado (contas, repositórios, branches, PRs, revisões, issues), o interpretador de linguagem, o executor de testes, as missões (cada uma com script de solução), o store, o gerenciador de janelas, o calendário e o histórico e endereços do navegador.
 - **Playwright**: 14 testes. Na campanha (11): carregamento com barra de tarefas e email de boas-vindas, menu Iniciar, `pwd`/`help`/Tab, conclusão da missão 1 com XP, troca de modo, controles de janela (minimizar mantém o estado do terminal, arrastar, maximizar, fechar), editor com Monaco local e selo de estado Git, navegador (endereço, links, voltar/avançar, página não encontrada, trecho copiado para o editor) e layout de 390px sem overflow horizontal. No GitHub (3): criação de conta e repositório, validação de nome, estrela e issue; `git push` seguido de PR mesclado pelo app; layout de 390px.
 
 O build de produção passa. Os screenshots de 1280×800 e 390px foram conferidos visualmente.
