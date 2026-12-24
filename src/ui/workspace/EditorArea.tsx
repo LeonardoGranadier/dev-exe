@@ -1,11 +1,20 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import Editor, { type OnMount } from '@monaco-editor/react';
 import { useGameStore, type GameMode } from '../../store/gameStore';
+import { VirtualFS } from '../../engine/fs/VirtualFS';
 import { HOME } from '../../engine/fs/path';
+import { fileGitState, type FileGitState } from '../../engine/git/fileState';
 import { fileIcon, languageFor, readContent } from './fsUtils';
 import { monaco } from './monacoSetup';
 
 type CodeEditor = Parameters<OnMount>[0];
+
+const GIT_BADGE: Record<FileGitState, { label: string; className: string }> = {
+  conflict: { label: 'conflito', className: 'text-[#f85149]' },
+  modified: { label: 'modificado', className: 'text-[#d29922]' },
+  untracked: { label: 'não rastreado', className: 'text-[#8b949e]' },
+  committed: { label: 'commitado', className: 'text-[#3fb950]' },
+};
 
 interface PendingSave {
   mode: GameMode;
@@ -71,8 +80,13 @@ function TabBar() {
 export function EditorArea() {
   const activeFile = useGameStore((s) => s.activeFile);
   const mode = useGameStore((s) => s.mode);
-  const storedContent = useGameStore((s) => readContent(s.worlds[s.mode].fs, s.activeFile));
+  const fsNode = useGameStore((s) => s.worlds[s.mode].fs);
+  const storedContent = readContent(fsNode, activeFile);
   const saveFile = useGameStore((s) => s.saveFile);
+  const gitState = useMemo(
+    () => (activeFile !== null && storedContent !== undefined ? fileGitState(new VirtualFS(fsNode), activeFile) : null),
+    [fsNode, activeFile, storedContent],
+  );
 
   const editorRef = useRef<CodeEditor | null>(null);
   const pendingRef = useRef<PendingSave | null>(null);
@@ -140,8 +154,9 @@ export function EditorArea() {
         </div>
       ) : (
         <>
-          <div className="shrink-0 truncate border-b border-[#21262d] px-3 py-1 font-mono text-[11px] text-[#6e7681]">
-            {displayPath(activeFile)}
+          <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#21262d] px-3 py-1 font-mono text-[11px] text-[#6e7681]">
+            <span className="truncate">{displayPath(activeFile)}</span>
+            {gitState && <span className={`shrink-0 ${GIT_BADGE[gitState].className}`}>{GIT_BADGE[gitState].label}</span>}
           </div>
           <div className="min-h-0 flex-1">
             <Editor

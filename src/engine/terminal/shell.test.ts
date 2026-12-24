@@ -186,13 +186,13 @@ describe('Shell: erros', () => {
 describe('Shell: autocomplete', () => {
   it('completa nomes de comandos na primeira palavra', () => {
     const { shell, fs, session } = setup();
-    expect(shell.complete('c', fs, session)).toEqual(['cat', 'cd', 'clear', 'cp']);
+    expect(shell.complete('c', fs, session)).toEqual(['cat', 'cd', 'clear', 'code', 'cp']);
     expect(shell.complete('ca', fs, session)).toEqual(['cat']);
   });
 
   it('completa comando após ; e &&', () => {
     const { shell, fs, session } = setup();
-    expect(shell.complete('echo x && c', fs, session)).toEqual(['cat', 'cd', 'clear', 'cp']);
+    expect(shell.complete('echo x && c', fs, session)).toEqual(['cat', 'cd', 'clear', 'code', 'cp']);
     expect(shell.complete('ls; he', fs, session)).toEqual(['head', 'help']);
   });
 

@@ -59,6 +59,7 @@ export class Shell {
     let stderr = '';
     let exitCode = 0;
     let clear = false;
+    let openInEditor: string | undefined;
     let previous: Statement | undefined;
 
     for (const statement of parsed.statements) {
@@ -71,9 +72,16 @@ export class Shell {
       stdout = joinOutput(stdout, result.stdout);
       stderr = joinOutput(stderr, result.stderr);
       clear = clear || result.clear === true;
+      openInEditor = result.openInEditor ?? openInEditor;
     }
 
-    return clear ? { stdout, stderr, exitCode, clear: true } : { stdout, stderr, exitCode };
+    return {
+      stdout,
+      stderr,
+      exitCode,
+      ...(clear ? { clear: true } : {}),
+      ...(openInEditor !== undefined ? { openInEditor } : {}),
+    };
   }
 
   complete(partial: string, fs: VirtualFS, session: ShellSession): string[] {

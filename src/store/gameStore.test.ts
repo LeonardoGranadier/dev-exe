@@ -60,6 +60,43 @@ describe('runCommand', () => {
     expect(store().inbox.some((m) => m.missionId === second.id)).toBe(true);
     expect(activeMissions(store())[0].id).toBe(second.id);
   });
+
+  it('code <arquivo> abre o arquivo como aba ativa do editor', () => {
+    store().runCommand('cd loja');
+    store().runCommand('touch nota.txt');
+    expect(store().runCommand('code nota.txt').exitCode).toBe(0);
+    expect(store().openTabs).toContain('/home/dev/loja/nota.txt');
+    expect(store().activeFile).toBe('/home/dev/loja/nota.txt');
+  });
+
+  it('code com arquivo inexistente não abre aba', () => {
+    store().runCommand('cd loja');
+    const tabsBefore = store().openTabs;
+    expect(store().runCommand('code nao-existe.js').exitCode).toBe(1);
+    expect(store().openTabs).toBe(tabsBefore);
+  });
+});
+
+describe('copyToEditor', () => {
+  it('grava o conteúdo no diretório atual, abre a aba e não sobrescreve arquivos existentes', () => {
+    store().runCommand('cd loja');
+    const first = store().copyToEditor('nota.txt', 'primeiro');
+    expect(first).toBe('/home/dev/loja/nota.txt');
+    expect(store().activeFile).toBe(first);
+    expect(store().openTabs).toContain(first);
+    const second = store().copyToEditor('nota.txt', 'segundo');
+    expect(second).toBe('/home/dev/loja/nota-2.txt');
+    const fs = new VirtualFS(store().worlds.campaign.fs);
+    expect(fs.readFile(first)).toBe('primeiro');
+    expect(fs.readFile(second)).toBe('segundo');
+  });
+
+  it('segue o modo atual: no sandbox não toca a campanha', () => {
+    store().setMode('sandbox');
+    const path = store().copyToEditor('solo.js', 'x');
+    expect(new VirtualFS(store().worlds.sandbox.fs).readFile(path)).toBe('x');
+    expect(new VirtualFS(store().worlds.campaign.fs).exists(path)).toBe(false);
+  });
 });
 
 describe('saveFile', () => {

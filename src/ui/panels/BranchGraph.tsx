@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { VirtualFS, type FsNode } from '../../engine/fs/VirtualFS';
-import { dirname, joinPath } from '../../engine/fs/path';
 import { GitRepository } from '../../engine/git/GitRepository';
+import { findRepoRoot } from '../../engine/git/fileState';
 import type { CommitInfo } from '../../engine/git/types';
 import { useGameStore } from '../../store/gameStore';
 
@@ -29,15 +29,6 @@ interface GraphData {
 }
 
 type GraphResult = { kind: 'none' } | { kind: 'error'; message: string } | { kind: 'ok'; data: GraphData };
-
-function findRepoRoot(fs: VirtualFS, cwd: string): string | null {
-  let current = cwd;
-  for (;;) {
-    if (fs.exists(joinPath(current, '.git'))) return current;
-    if (current === '/') return null;
-    current = dirname(current);
-  }
-}
 
 // Children must precede parents; among ready commits pick the newest so the order matches git log.
 function topoOrder(commits: Map<string, CommitInfo>): CommitInfo[] {

@@ -252,6 +252,38 @@ test.describe('desktop golden path', () => {
     assertClean(w);
   });
 
+  test('browser: snippet is copied to the editor and opened as a tab', async ({ page }) => {
+    const w = await open(page);
+    await windowOf(page, 'terminal').getByRole('button', { name: 'Minimizar' }).click();
+    await openApp(page, 'Navegador');
+    const win = windowOf(page, 'browser');
+    await win.getByTestId('browser-page').getByRole('button', { name: 'Guia rápido de Git' }).click();
+    await win.getByRole('button', { name: 'Copiar para o editor' }).click();
+
+    const editorWindow = windowOf(page, 'editor');
+    await expect(editorWindow.getByRole('tab', { name: /fluxo-git\.sh/ })).toBeVisible();
+    await expect(editorWindow.locator('.monaco-editor .view-lines')).toContainText('git commit', { timeout: 30_000 });
+    assertClean(w);
+  });
+
+  test('editor shows the git state of the open file as it changes', async ({ page }) => {
+    const w = await open(page);
+    await run(page, 'mkdir ensaio');
+    await run(page, 'cd ensaio');
+    await run(page, 'git init');
+    await run(page, 'touch a.txt');
+    await run(page, 'code a.txt');
+    await expectTerminal(page, /ensaio \((main|master)\)\$/);
+    await openApp(page, 'Editor de Código');
+    const editorWindow = windowOf(page, 'editor');
+    await expect(editorWindow.getByText('não rastreado', { exact: true })).toBeVisible();
+
+    await run(page, 'git add a.txt');
+    await expect(editorWindow.getByText('modificado', { exact: true })).toBeVisible();
+    await run(page, 'git commit -m "primeiro"');
+    await expect(editorWindow.getByText('commitado', { exact: true })).toBeVisible();
+    assertClean(w);
+  });
 });
 
 test.describe('mobile 390px', () => {

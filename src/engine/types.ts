@@ -16,6 +16,7 @@ export interface CommandResult {
   stderr: string;
   exitCode: number;
   clear?: boolean;
+  openInEditor?: string;
 }
 
 export type CommandHandler = (args: string[], ctx: CommandContext) => CommandResult;

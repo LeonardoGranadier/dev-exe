@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { GitRepository } from '../engine/git/GitRepository';
 import { VirtualFS, type FsNode } from '../engine/fs/VirtualFS';
-import { HOME } from '../engine/fs/path';
+import { HOME, joinPath } from '../engine/fs/path';
 import { createAllCommands } from '../engine/terminal/commands';
 import { Shell } from '../engine/terminal/Shell';
 import type { CommandResult, Mission, ShellSession, TeamMessage } from '../engine/types';
@@ -49,6 +49,7 @@ export interface GameState {
   mutateWorld: (mutate: (fs: VirtualFS) => void) => void;
   openFile: (path: string) => void;
   closeFile: (path: string) => void;
+  copyToEditor: (name: string, content: string) => string;
   requestHint: (missionId: string) => string | null;
   markInboxRead: () => void;
   setMode: (mode: GameMode) => void;
@@ -74,6 +75,15 @@ function newWorlds(): Record<GameMode, World> {
     campaign: { fs: createInitialFs(), session: { cwd: HOME, history: [] } },
     sandbox: { fs: newSandboxFs(), session: { cwd: HOME, history: [] } },
   };
+}
+
+function freeFileName(fs: VirtualFS, dir: string, name: string): string {
+  const dot = name.lastIndexOf('.');
+  const stem = dot > 0 ? name.slice(0, dot) : name;
+  const ext = dot > 0 ? name.slice(dot) : '';
+  let path = joinPath(dir, name);
+  for (let n = 2; fs.exists(path); n++) path = joinPath(dir, `${stem}-${n}${ext}`);
+  return path;
 }
 
 function branchAt(fs: VirtualFS, cwd: string): string | null {
@@ -256,6 +266,7 @@ export const useGameStore = create<GameState>()(
             worlds: { ...state.worlds, [state.mode]: { fs: fs.snapshot(), session } },
             commandCount: state.commandCount + 1,
           });
+          if (result.openInEditor !== undefined) get().openFile(result.openInEditor);
 
           const words = line.trim().split(/\s+/);
           const name = words[0] ?? '';
@@ -299,6 +310,15 @@ export const useGameStore = create<GameState>()(
           const tabs = state.openTabs.filter((t) => t !== path);
           const active = state.activeFile === path ? (tabs[tabs.length - 1] ?? null) : state.activeFile;
           set({ openTabs: tabs, activeFile: active });
+        },
+
+        copyToEditor: (name, content) => {
+          const { mode, worlds } = get();
+          const world = worlds[mode];
+          const path = freeFileName(new VirtualFS(world.fs), world.session.cwd, name);
+          get().saveFile(path, content);
+          get().openFile(path);
+          return path;
         },
 
         requestHint: (missionId) => {

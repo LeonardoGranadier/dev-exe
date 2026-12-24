@@ -137,6 +137,15 @@ const cat: CommandHandler = (args, { fs, session }) => {
 
 const echo: CommandHandler = (args) => success(args.join(' '));
 
+const code: CommandHandler = (args, { fs, session }) => {
+  if (args.length !== 1) return failure('code: uso: code <arquivo>');
+  const path = resolvePath(session.cwd, args[0]);
+  const node = fs.lookup(path);
+  if (!node) return failure(`code: ${args[0]}: Arquivo ou diretório inexistente`);
+  if (node.kind === 'dir') return failure(`code: ${args[0]}: É um diretório`);
+  return { ...success(), openInEditor: path };
+};
+
 const rm: CommandHandler = (args, { fs, session }) => {
   const parsed = parseFlags('rm', args, ['r', 'f']);
   if (!parsed.ok) return failure(parsed.error);
@@ -244,6 +253,7 @@ export const FS_COMMANDS: Record<string, CommandHandler> = {
   mkdir,
   touch,
   cat,
+  code,
   echo,
   rm,
   mv,

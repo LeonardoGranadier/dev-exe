@@ -3,6 +3,7 @@ import {
   HOME_URL,
   findPage,
   normalizeUrl,
+  type PageCode,
 } from '../../browser/sites';
 import {
   canGoBack,
@@ -14,6 +15,25 @@ import {
   navigate,
   type BrowserHistory,
 } from '../../browser/history';
+import { useCopyToEditor } from '../workspace/copyToEditor';
+
+function CodeSnippet({ code }: { code: PageCode }) {
+  const copyToEditor = useCopyToEditor();
+  return (
+    <div className="mb-4 flex flex-col gap-2">
+      <pre className="overflow-auto rounded-md border border-zinc-800 bg-zinc-900 p-3 font-mono text-xs text-zinc-200">
+        {code.text}
+      </pre>
+      <button
+        type="button"
+        className="self-start rounded border border-zinc-700 px-2 py-1 text-xs text-zinc-200 hover:bg-zinc-800"
+        onClick={() => copyToEditor(code.file, code.text)}
+      >
+        Copiar para o editor
+      </button>
+    </div>
+  );
+}
 
 export function BrowserApp() {
   const [history, setHistory] = useState<BrowserHistory>(() => createHistory(HOME_URL));
@@ -78,6 +98,7 @@ export function BrowserApp() {
                 {paragraph}
               </p>
             ))}
+            {page.code && <CodeSnippet code={page.code} />}
             {page.links.length > 0 && (
               <ul className="mt-4 space-y-2 border-t border-zinc-800 pt-4">
                 {page.links.map((link) => (

@@ -1,9 +1,11 @@
 import { ErrorNotice } from './ErrorNotice';
 import { useState } from 'react';
 import type { VirtualFS } from '../../engine/fs/VirtualFS';
+import { basename } from '../../engine/fs/path';
 import { hubUrl } from '../../engine/git/hosts';
 import { commitsAt, createBranch, filePathsAt, readFileAt } from '../../github/code';
 import { DEFAULT_BRANCH, branchNames } from '../../github/hub';
+import { useCopyToEditor } from '../workspace/copyToEditor';
 import {
   buttonClass,
   formatDate,
@@ -25,6 +27,7 @@ export function CodePanel({
   isOwner: boolean;
 }) {
   const { run, error } = useHubAction();
+  const copyToEditor = useCopyToEditor();
   const [chosen, setChosen] = useState(DEFAULT_BRANCH);
   const [path, setPath] = useState<string | null>(null);
   const [newBranch, setNewBranch] = useState('');
@@ -51,6 +54,11 @@ export function CodePanel({
           <span className="font-mono text-xs text-zinc-400">
             {branch}/{path}
           </span>
+          {content !== null && (
+            <button type="button" className={`${buttonClass} ml-auto`} onClick={() => copyToEditor(basename(path), content)}>
+              Copiar para o editor
+            </button>
+          )}
         </div>
         <pre className="overflow-auto rounded-md border border-zinc-800 bg-zinc-900 p-3 font-mono text-xs text-zinc-200">
           {content ?? 'Arquivo não encontrado nesta branch.'}
