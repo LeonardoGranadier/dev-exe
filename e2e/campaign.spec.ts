@@ -227,6 +227,31 @@ test.describe('desktop golden path', () => {
     await modes.getByRole('button', { name: 'Campanha' }).click();
     assertClean(w);
   });
+  test('browser: address bar, links, back and forward, unknown page', async ({ page }) => {
+    const w = await open(page);
+    await windowOf(page, 'terminal').getByRole('button', { name: 'Minimizar' }).click();
+    await openApp(page, 'Navegador');
+    const win = windowOf(page, 'browser');
+    const address = win.getByTestId('browser-address');
+    const content = win.getByTestId('browser-page');
+    await expect(content.getByRole('heading', { name: 'DEV.EXE — Início' })).toBeVisible();
+
+    await content.getByRole('button', { name: 'Guia rápido de Git' }).click();
+    await expect(address).toHaveValue('devexe.local/docs/git');
+    await expect(content.getByRole('heading', { name: 'Guia rápido de Git' })).toBeVisible();
+
+    await win.getByRole('button', { name: '← Voltar' }).click();
+    await expect(address).toHaveValue('devexe.local');
+    await win.getByRole('button', { name: 'Avançar →' }).click();
+    await expect(address).toHaveValue('devexe.local/docs/git');
+
+    await address.fill('https://devexe.local/nao-existe');
+    await address.press('Enter');
+    await expect(content.getByRole('heading', { name: 'Página não encontrada' })).toBeVisible();
+    await expect(address).toHaveValue('devexe.local/nao-existe');
+    assertClean(w);
+  });
+
 });
 
 test.describe('mobile 390px', () => {

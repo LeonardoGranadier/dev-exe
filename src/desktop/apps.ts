@@ -19,7 +19,7 @@ export interface AppDef {
 
 export const APPS: readonly AppDef[] = [
   { id: 'computer', label: 'Meu Computador', available: false, size: { width: 520, height: 360 } },
-  { id: 'browser', label: 'Navegador', available: false, size: { width: 900, height: 560 } },
+  { id: 'browser', label: 'Navegador', available: true, size: { width: 900, height: 560 } },
   { id: 'github', label: 'GitHub', available: false, size: { width: 900, height: 560 } },
   { id: 'editor', label: 'Editor de Código', available: true, size: { width: 860, height: 520 } },
   { id: 'terminal', label: 'Terminal', available: true, size: { width: 720, height: 420 } },

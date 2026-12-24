@@ -30,7 +30,7 @@ Para o E2E, o Playwright usa `/usr/bin/chromium` quando o arquivo existe; caso c
 - **Campanha**: 25 missões em 5 capítulos. O objetivo de cada missão é verificado pelo estado real do projeto (arquivos, conteúdo, testes, commits, branches), nunca pelo comando digitado.
 - **Sandbox**: sem missões, para experimentar o terminal e o Git livremente.
 - **Progresso**: XP, carreira, conquistas e missões secretas. Tudo é salvo automaticamente no `localStorage` do navegador.
-- **Área de trabalho**: as janelas podem ser arrastadas, minimizadas, maximizadas e fechadas. Terminal, Editor de Código, Gerenciador de Tarefas, Email e Configurações já funcionam; Meu Computador, Navegador, GitHub, Gerenciador de Arquivos e Lixeira aparecem como "em breve".
+- **Área de trabalho**: as janelas podem ser arrastadas, minimizadas, maximizadas e fechadas. Terminal, Editor de Código, Navegador, Gerenciador de Tarefas, Email e Configurações já funcionam; Meu Computador, GitHub, Gerenciador de Arquivos e Lixeira aparecem como "em breve".
 - **Email**: a caixa de entrada recebe os briefings das missões e eventos da equipe, com aviso em toast.
 - **Certificado**: liberado ao concluir a campanha; pode ser impresso (aba no Gerenciador de Tarefas).
 
@@ -54,6 +54,8 @@ src/
   desktop/         Área de trabalho sem React: catálogo de apps, gerenciador de
                    janelas (funções puras sobre estado imutável), store de janelas
                    sem persistência, calendário
+  browser/         Internet simulada: páginas de `devexe.local`, normalização de
+                   endereços e histórico de navegação (funções puras)
   ui/
     desktop/       Área de trabalho: ícones, janelas, barra de tarefas, menu Iniciar, toasts
     apps/          Conteúdo de cada app aberto em uma janela
@@ -72,8 +74,8 @@ Pontos de decisão:
 
 Resultado da última execução:
 
-- **Vitest**: 14 arquivos, 329 testes, todos passando. Cobrem o motor Git (repositório, integração, remotos, bare), o parser e o Shell do terminal, os comandos, o interpretador de linguagem, o executor de testes, as missões (cada uma com script de solução), o store, o gerenciador de janelas e o calendário.
-- **Playwright**: 8 testes na campanha. Carregamento com barra de tarefas e email de boas-vindas, menu Iniciar, `pwd`/`help`/Tab, conclusão da missão 1 com XP, troca de modo, controles de janela (minimizar mantém o estado do terminal, arrastar, maximizar, fechar), editor com Monaco local e layout de 390px sem overflow horizontal.
+- **Vitest**: 15 arquivos, 337 testes, todos passando. Cobrem o motor Git (repositório, integração, remotos, bare), o parser e o Shell do terminal, os comandos, o interpretador de linguagem, o executor de testes, as missões (cada uma com script de solução), o store, o gerenciador de janelas, o calendário e o histórico e endereços do navegador.
+- **Playwright**: 9 testes na campanha. Carregamento com barra de tarefas e email de boas-vindas, menu Iniciar, `pwd`/`help`/Tab, conclusão da missão 1 com XP, troca de modo, controles de janela (minimizar mantém o estado do terminal, arrastar, maximizar, fechar), editor com Monaco local, navegador (endereço, links, voltar/avançar, página não encontrada) e layout de 390px sem overflow horizontal.
 
 O build de produção passa. Os screenshots de 1280×800 e 390px foram conferidos visualmente.
 
