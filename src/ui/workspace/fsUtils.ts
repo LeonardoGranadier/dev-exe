@@ -1,5 +1,10 @@
 import type { FsNode } from '../../engine/fs/VirtualFS';
-import { splitPath } from '../../engine/fs/path';
+import { HOME, splitPath } from '../../engine/fs/path';
+
+export function displayPath(path: string): string {
+  if (path === HOME) return '~';
+  return path.startsWith(`${HOME}/`) ? `~${path.slice(HOME.length)}` : path;
+}
 
 export function lookupNode(root: FsNode, path: string): FsNode | undefined {
   let node: FsNode = root;

@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { GitRepository } from '../engine/git/GitRepository';
 import { VirtualFS, type FsNode } from '../engine/fs/VirtualFS';
-import { HOME, joinPath } from '../engine/fs/path';
+import { basename, dirname, HOME, joinPath, normalizePath } from '../engine/fs/path';
 import { createAllCommands } from '../engine/terminal/commands';
 import { Shell } from '../engine/terminal/Shell';
 import type { CommandResult, Mission, ShellSession, TeamMessage } from '../engine/types';
@@ -18,10 +18,22 @@ const NARRATOR = { from: 'Lívia', role: 'Tech Lead' };
 
 export type GameMode = 'campaign' | 'sandbox';
 
+export interface TrashItem {
+  id: string;
+  name: string;
+  originalPath: string;
+  node: FsNode;
+  deletedAt: number;
+}
+
 export interface World {
   fs: FsNode;
   session: ShellSession;
+  trash?: TrashItem[];
 }
+
+const trashOf = (world: World): TrashItem[] => world.trash ?? [];
+let trashSeq = 0;
 
 export interface InboxMessage extends TeamMessage {
   id: string;
@@ -52,6 +64,11 @@ export interface GameState {
   runCommand: (line: string) => CommandResult;
   saveFile: (path: string, content: string, mode?: GameMode) => void;
   mutateWorld: (mutate: (fs: VirtualFS) => void) => void;
+  createFolder: (dir: string, name: string) => string | null;
+  trashPath: (path: string) => void;
+  restoreTrashItem: (id: string) => void;
+  purgeTrashItem: (id: string) => void;
+  emptyTrash: () => void;
   openFile: (path: string) => void;
   closeFile: (path: string) => void;
   copyToEditor: (name: string, content: string) => string;
@@ -317,6 +334,94 @@ export const useGameStore = create<GameState>()(
           const fs = new VirtualFS(world.fs);
           mutate(fs);
           set({ worlds: { ...state.worlds, [state.mode]: { ...world, fs: fs.snapshot() } } });
+        },
+
+        createFolder: (dir, name) => {
+          const state = get();
+          const world = state.worlds[state.mode];
+          if (name === '' || name === '.' || name === '..' || name.includes('/')) return 'Nome inválido.';
+          const fs = new VirtualFS(world.fs);
+          const path = joinPath(dir, name);
+          if (fs.exists(path)) return 'Já existe um item com esse nome.';
+          try {
+            fs.mkdir(path);
+          } catch {
+            return 'Não foi possível criar a pasta aqui.';
+          }
+          set({ worlds: { ...state.worlds, [state.mode]: { ...world, fs: fs.snapshot() } } });
+          return null;
+        },
+
+        trashPath: (path) => {
+          const state = get();
+          const target = normalizePath(path);
+          if (target === HOME || target === '/') return;
+          const world = state.worlds[state.mode];
+          const fs = new VirtualFS(world.fs);
+          const node = fs.lookup(target);
+          if (!node) return;
+          fs.remove(target, { recursive: true });
+          const now = Date.now();
+          trashSeq += 1;
+          const item: TrashItem = {
+            id: `${now}-${trashSeq}`,
+            name: basename(target),
+            originalPath: target,
+            node,
+            deletedAt: now,
+          };
+          const affected = (p: string) => p === target || p.startsWith(`${target}/`);
+          const openTabs = state.openTabs.filter((t) => !affected(t));
+          const activeFile =
+            state.activeFile !== null && affected(state.activeFile)
+              ? (openTabs[openTabs.length - 1] ?? null)
+              : state.activeFile;
+          set({
+            worlds: {
+              ...state.worlds,
+              [state.mode]: { ...world, fs: fs.snapshot(), trash: [...trashOf(world), item] },
+            },
+            openTabs,
+            activeFile,
+          });
+        },
+
+        restoreTrashItem: (id) => {
+          const state = get();
+          const world = state.worlds[state.mode];
+          const item = trashOf(world).find((t) => t.id === id);
+          if (!item) return;
+          const fs = new VirtualFS(world.fs);
+          const original = dirname(item.originalPath);
+          const parent = fs.isDir(original) ? original : HOME;
+          fs.place(freeFileName(fs, parent, item.name), item.node);
+          set({
+            worlds: {
+              ...state.worlds,
+              [state.mode]: {
+                ...world,
+                fs: fs.snapshot(),
+                trash: trashOf(world).filter((t) => t.id !== id),
+              },
+            },
+          });
+        },
+
+        purgeTrashItem: (id) => {
+          const state = get();
+          const world = state.worlds[state.mode];
+          set({
+            worlds: {
+              ...state.worlds,
+              [state.mode]: { ...world, trash: trashOf(world).filter((t) => t.id !== id) },
+            },
+          });
+        },
+
+        emptyTrash: () => {
+          const state = get();
+          const world = state.worlds[state.mode];
+          set({ worlds: { ...state.worlds, [state.mode]: { ...world, trash: [] } } });
         },
 
         saveFile: (path, content, mode) => {

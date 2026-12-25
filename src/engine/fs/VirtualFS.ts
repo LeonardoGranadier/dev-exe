@@ -143,6 +143,13 @@ export class VirtualFS {
     this.writeFile(target, node.content);
   }
 
+  place(path: string, node: FsNode): void {
+    const normalized = normalizePath(path);
+    if (this.exists(normalized)) throw new FsError('EEXIST', `${normalized}: File exists`);
+    const parent = this.requireDir(dirname(normalized));
+    parent.entries[basename(normalized)] = cloneNode(node);
+  }
+
   listFiles(path: string = '/'): string[] {
     const base = normalizePath(path);
     const node = this.lookup(base);
