@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { VirtualFS } from '../engine/fs/VirtualFS';
 import { ACHIEVEMENTS } from '../game/achievements';
 import { EQUIPMENT, formatMoney, salaryFor } from '../game/career';
+import { INTERVIEW_QUESTIONS } from '../game/interview';
 import { CAMPAIGN_MISSIONS, CHAPTERS } from '../game/missions';
 import { careerFromXp } from '../game/progression';
 import { activeMissions, campaignFinished, completeInput, promptFor, useGameStore } from './gameStore';
@@ -328,6 +329,13 @@ describe('ofertas de emprego', () => {
     store().runCommand('git init');
   }
 
+  function answerInterview(correct: number) {
+    for (let i = 0; i < INTERVIEW_QUESTIONS.length; i++) {
+      const { answer, options } = INTERVIEW_QUESTIONS[i];
+      store().answerInterview(i < correct ? answer : (answer + 1) % options.length);
+    }
+  }
+
   it('reputação mínima gera oferta e avisa o RH', () => {
     reachReputation(2);
     expect(store().reputation).toBeGreaterThanOrEqual(3);
@@ -335,16 +343,41 @@ describe('ofertas de emprego', () => {
     expect(store().inbox.some((m) => m.from === 'RH' && m.text.includes('Oferta de emprego'))).toBe(true);
   });
 
-  it('aceitar eleva o salário por dia sem mudar o cargo de carreira', () => {
+  it('entrevista aprovada eleva o salário por dia sem mudar o cargo de carreira', () => {
     reachReputation(2);
-    expect(store().acceptJobOffer()).toBeNull();
+    const reputation = store().reputation;
+    expect(store().startInterview()).toBeNull();
+    answerInterview(2);
+    expect(store().interview?.passed).toBe(true);
     expect(store().jobLevel).toBe(offerLevel);
     expect(store().jobOffer).toBeNull();
+    expect(store().reputation).toBe(reputation);
+    expect(store().inbox.some((m) => m.from === 'RH' && m.text.includes('Entrevista aprovada'))).toBe(true);
     expect(careerFromXp(store().xp).level).toBe(1);
+    store().closeInterview();
+    expect(store().interview).toBeNull();
     useGameStore.setState({ money: 0 });
     store().runCommand('cd loja');
     store().runCommand('mkdir src');
     expect(store().money).toBe(salaryFor(offerLevel));
+  });
+
+  it('entrevista reprovada tira a oferta e 1 de reputação', () => {
+    reachReputation(2);
+    const reputation = store().reputation;
+    expect(store().startInterview()).toBeNull();
+    answerInterview(1);
+    expect(store().interview?.passed).toBe(false);
+    expect(store().jobOffer).toBeNull();
+    expect(store().jobLevel).toBe(0);
+    expect(store().reputation).toBe(reputation - 1);
+    expect(store().inbox.some((m) => m.from === 'RH' && m.text.includes('Entrevista reprovada'))).toBe(true);
+  });
+
+  it('respostas sem entrevista aberta são ignoradas', () => {
+    store().answerInterview(0);
+    expect(store().interview).toBeNull();
+    expect(store().jobLevel).toBe(0);
   });
 
   it('recusar limpa a oferta e nova reputação oferece de novo', () => {
@@ -356,21 +389,23 @@ describe('ofertas de emprego', () => {
     expect(store().jobOffer).toBe(offerLevel);
   });
 
-  it('oferta já coberta pela carreira não é aceita', () => {
+  it('oferta já coberta pela carreira não é entrevistada', () => {
     useGameStore.setState({ xp: 600, jobOffer: 2 });
-    expect(store().acceptJobOffer()).toBe('Esta oferta já não se aplica ao seu cargo.');
+    expect(store().startInterview()).toBe('Esta oferta já não se aplica ao seu cargo.');
+    expect(store().interview).toBeNull();
     expect(store().jobLevel).toBe(0);
     expect(store().jobOffer).toBeNull();
   });
 
-  it('sem oferta pendente, aceitar avisa', () => {
-    expect(store().acceptJobOffer()).toBe('Nenhuma oferta no momento.');
+  it('sem oferta pendente, entrevista avisa', () => {
+    expect(store().startInterview()).toBe('Nenhuma oferta no momento.');
   });
 
-  it('resetAll zera cargo aceito e oferta', () => {
+  it('resetAll zera cargo, oferta e entrevista', () => {
     useGameStore.setState({ jobLevel: 3, jobOffer: 4 });
     store().resetAll();
     expect(store().jobLevel).toBe(0);
     expect(store().jobOffer).toBeNull();
+    expect(store().interview).toBeNull();
   });
 });

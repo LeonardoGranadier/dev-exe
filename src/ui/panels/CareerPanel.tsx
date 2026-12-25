@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { EQUIPMENT, formatMoney, payLevelFor, purchaseBlocker, salaryFor, type Equipment } from '../../game/career';
+import { INTERVIEW_PASS_SCORE, INTERVIEW_QUESTIONS, type InterviewState } from '../../game/interview';
 import { CAREER_LEVELS, careerFromXp } from '../../game/progression';
 import { useGameStore } from '../../store/gameStore';
 
 export function CareerPanel() {
-  const { xp, money, reputation, ownedEquipment, jobLevel, jobOffer } = useGameStore(
+  const { xp, money, reputation, ownedEquipment, jobLevel, jobOffer, interview } = useGameStore(
     useShallow((s) => ({
       xp: s.xp,
       money: s.money,
@@ -13,10 +14,13 @@ export function CareerPanel() {
       ownedEquipment: s.ownedEquipment,
       jobLevel: s.jobLevel,
       jobOffer: s.jobOffer,
+      interview: s.interview,
     })),
   );
   const buyEquipment = useGameStore((s) => s.buyEquipment);
-  const acceptJobOffer = useGameStore((s) => s.acceptJobOffer);
+  const startInterview = useGameStore((s) => s.startInterview);
+  const answerInterview = useGameStore((s) => s.answerInterview);
+  const closeInterview = useGameStore((s) => s.closeInterview);
   const declineJobOffer = useGameStore((s) => s.declineJobOffer);
   const [error, setError] = useState<string | null>(null);
   const career = careerFromXp(xp);
@@ -44,7 +48,11 @@ export function CareerPanel() {
         <Stat label="Reputação" value={String(reputation)} />
       </dl>
 
-      {jobOffer !== null && offerTitle !== null && (
+      {interview !== null && (
+        <InterviewCard interview={interview} onAnswer={answerInterview} onClose={closeInterview} />
+      )}
+
+      {interview === null && jobOffer !== null && offerTitle !== null && (
         <section aria-label="Oferta de emprego" className="space-y-2 rounded-lg border border-sky-500/40 bg-sky-500/5 p-2.5">
           <h3 className="text-xs font-semibold uppercase tracking-wide text-sky-300">Oferta de emprego</h3>
           <p className="text-sm text-zinc-200">
@@ -53,10 +61,10 @@ export function CareerPanel() {
           <div className="flex gap-2">
             <button
               type="button"
-              onClick={() => setError(acceptJobOffer())}
+              onClick={() => setError(startInterview())}
               className="rounded border border-sky-500/50 px-2 py-1 text-[11px] text-sky-200 transition-colors hover:bg-sky-500/10"
             >
-              Aceitar
+              Fazer entrevista
             </button>
             <button
               type="button"
@@ -89,6 +97,60 @@ export function CareerPanel() {
         )}
       </section>
     </div>
+  );
+}
+
+function InterviewCard({
+  interview,
+  onAnswer,
+  onClose,
+}: {
+  interview: InterviewState;
+  onAnswer: (option: number) => void;
+  onClose: () => void;
+}) {
+  const title = CAREER_LEVELS[interview.level - 1].title;
+  const total = INTERVIEW_QUESTIONS.length;
+  const question = INTERVIEW_QUESTIONS[interview.step];
+
+  return (
+    <section aria-label="Entrevista de emprego" className="space-y-2 rounded-lg border border-sky-500/40 bg-sky-500/5 p-2.5">
+      <h3 className="text-xs font-semibold uppercase tracking-wide text-sky-300">Entrevista · {title}</h3>
+      {interview.passed === null && question !== undefined ? (
+        <>
+          <p className="text-[11px] text-zinc-500">
+            Pergunta {interview.step + 1} de {total}
+          </p>
+          <p className="text-sm text-zinc-200">{question.prompt}</p>
+          <div className="flex flex-col gap-1.5">
+            {question.options.map((option, index) => (
+              <button
+                key={option}
+                type="button"
+                onClick={() => onAnswer(index)}
+                className="rounded border border-zinc-700 px-2 py-1 text-left text-[11px] text-zinc-200 transition-colors hover:bg-zinc-800"
+              >
+                {option}
+              </button>
+            ))}
+          </div>
+        </>
+      ) : (
+        <>
+          <p className="text-sm text-zinc-200">
+            {interview.passed ? 'Aprovado' : 'Reprovado'}: você acertou {interview.correct} de {total}, eram necessárias{' '}
+            {INTERVIEW_PASS_SCORE}.
+          </p>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded border border-zinc-700 px-2 py-1 text-[11px] text-zinc-400 transition-colors hover:bg-zinc-800"
+          >
+            Fechar
+          </button>
+        </>
+      )}
+    </section>
   );
 }
 
