@@ -444,3 +444,120 @@ describe('gh: pull requests simulados', () => {
     expect(result.stderr).toContain('alterações locais não commitadas');
   });
 });
+
+describe('git clone', () => {
+  const CASA = '/home/dev/casa';
+
+  function setupCasa() {
+    const env = setup();
+    env.fs.mkdir(CASA, { recursive: true });
+    seedRemoteRepository(env.fs, REMOTE, { 'README.md': 'remoto\n', 'src/a.js': 'a\n' }, 'inicial');
+    return env;
+  }
+
+  it('clona o remoto local para um diretório com o nome do repositório', () => {
+    const { fs, runIn } = setupCasa();
+    const result = runIn(CASA, `git clone ${REMOTE}`);
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).toBe("Clonando em 'app'...");
+    expect(fs.readFile(`${CASA}/app/README.md`)).toBe('remoto\n');
+    expect(fs.readFile(`${CASA}/app/src/a.js`)).toBe('a\n');
+    expect(runIn(`${CASA}/app`, 'git status').stdout).toContain('nada a submeter, árvore de trabalho limpa');
+    expect(runIn(`${CASA}/app`, 'git remote -v').stdout).toContain(`origin\t${REMOTE} (fetch)`);
+  });
+
+  it('aceita o diretório de destino informado', () => {
+    const { fs, runIn } = setupCasa();
+    expect(runIn(CASA, `git clone ${REMOTE} loja`).exitCode).toBe(0);
+    expect(fs.readFile(`${CASA}/loja/README.md`)).toBe('remoto\n');
+  });
+
+  it('recusa um destino que já tem conteúdo', () => {
+    const { fs, runIn } = setupCasa();
+    fs.mkdir(`${CASA}/app`, { recursive: true });
+    fs.writeFile(`${CASA}/app/existente.txt`, 'x');
+    const result = runIn(CASA, `git clone ${REMOTE}`);
+    expect(result.exitCode).toBe(128);
+    expect(result.stderr).toContain('já existe e não é um diretório vazio');
+  });
+
+  it('recusa uma origem que não é um repositório', () => {
+    const { fs, runIn } = setupCasa();
+    fs.mkdir('/srv/remote/vazio', { recursive: true });
+    const result = runIn(CASA, 'git clone /srv/remote/vazio');
+    expect(result.exitCode).toBe(128);
+    expect(result.stderr).toContain('não parece ser um repositório Git');
+  });
+
+  it('sem origem mostra o uso do comando', () => {
+    const { runIn } = setupCasa();
+    const result = runIn(CASA, 'git clone');
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toBe('uso: git clone <repositório> [<diretório>]');
+  });
+});
+
+describe('git: .gitignore', () => {
+  function setupIgnored() {
+    const env = setupRepo();
+    env.fs.writeFile(`${APP}/.gitignore`, '# logs e build\n*.log\nbuild/\n');
+    env.fs.writeFile(`${APP}/erro.log`, 'falhou\n');
+    env.fs.mkdir(`${APP}/build`, { recursive: true });
+    env.fs.writeFile(`${APP}/build/saida.js`, 'x\n');
+    env.fs.writeFile(`${APP}/novo.txt`, 'novo\n');
+    return env;
+  }
+
+  it('git status não lista arquivos ignorados como não rastreados', () => {
+    const { run } = setupIgnored();
+    const status = run('git status').stdout;
+    expect(status).toContain('.gitignore');
+    expect(status).toContain('novo.txt');
+    expect(status).not.toContain('erro.log');
+    expect(status).not.toContain('build/saida.js');
+  });
+
+  it('git add . e git add -A não preparam arquivos ignorados', () => {
+    const { run } = setupIgnored();
+    expect(run('git add .').exitCode).toBe(0);
+    const staged = run('git status').stdout;
+    expect(staged).toContain('novo arquivo:   novo.txt');
+    expect(staged).toContain('novo arquivo:   .gitignore');
+    expect(staged).not.toContain('erro.log');
+    expect(staged).not.toContain('build/saida.js');
+
+    const { run: runAll } = setupIgnored();
+    runAll('git add -A');
+    expect(runAll('git status').stdout).not.toContain('erro.log');
+  });
+
+  it('git add de um arquivo ignorado explicitamente falha', () => {
+    const { run } = setupIgnored();
+    const result = run('git add erro.log');
+    expect(result.exitCode).toBe(128);
+    expect(result.stderr).toContain('são ignorados por um dos seus arquivos .gitignore');
+    expect(result.stderr).toContain('erro.log');
+    expect(run('git status').stdout).not.toContain('novo arquivo:   erro.log');
+  });
+
+  it('git commit sem nada a submeter ignora arquivos ignorados', () => {
+    const { run, fs } = setupRepo();
+    fs.writeFile(`${APP}/.gitignore`, '*.log\n');
+    fs.writeFile(`${APP}/run.log`, 'log\n');
+    run('git add .gitignore');
+    run('git commit -m "ignora logs"');
+    const result = run('git commit -m "vazio"');
+    expect(result.exitCode).toBe(1);
+    expect(result.stdout).toContain('nada a submeter, árvore de trabalho limpa');
+  });
+
+  it('arquivo já rastreado continua sendo acompanhado mesmo se um padrão o ignora', () => {
+    const { run, fs } = setupRepo();
+    run('echo v1 > legado.log');
+    run('git add legado.log');
+    run('git commit -m "log antigo"');
+    fs.writeFile(`${APP}/.gitignore`, '*.log\n');
+    run('echo v2 > legado.log');
+    expect(run('git status').stdout).toContain('modificado:   legado.log');
+  });
+});

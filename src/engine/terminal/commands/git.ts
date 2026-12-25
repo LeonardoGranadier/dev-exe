@@ -9,6 +9,7 @@ import type { CommandContext, CommandHandler, CommandResult } from '../../types'
 import { ghCommand } from './gh';
 import {
   cherryPickCommand,
+  cloneCommand,
   fetchCommand,
   mergeCommand,
   pullCommand,
@@ -470,6 +471,7 @@ const SUBCOMMANDS = new Map<string, CommandHandler>([
   ['cherry-pick', guarded(cherryPickCommand)],
   ['revert', guarded(revertCommand)],
   ['stash', guarded(stashCommand)],
+  ['clone', guarded(cloneCommand)],
   ['fetch', guarded(fetchCommand)],
   ['pull', guarded(pullCommand)],
   ['push', guarded(pushCommand)],

@@ -1,6 +1,7 @@
 import { GitError } from './errors';
 import type { TreeFiles } from './graph';
 import { filesOf } from './graph';
+import { ignoreMatcher } from './ignore';
 import { writeObject } from './objects';
 import {
   appendReflog,
@@ -59,7 +60,8 @@ export function checkoutBranchRef(ctx: RepoContext, branch: string | null, sha: 
 }
 
 export function isWorkingTreeClean(ctx: RepoContext, index: TreeFiles): boolean {
-  const untracked = listWorkFiles(ctx.fs, ctx.root).some((rel) => index[rel] === undefined);
+  const ignored = ignoreMatcher(ctx.fs, ctx.root);
+  const untracked = listWorkFiles(ctx.fs, ctx.root).some((rel) => index[rel] === undefined && !ignored(rel));
   if (untracked) return false;
   return Object.keys(index).every((rel) => workBlobSha(ctx.fs, ctx.root, rel) === index[rel]);
 }

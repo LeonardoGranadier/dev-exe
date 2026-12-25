@@ -89,7 +89,7 @@ O build de produção passa. Os screenshots de 1280×800 e 390px foram conferido
 
 - O Git é uma simulação didática: os hashes não são compatíveis com o Git real, o histórico é tratado de forma linear e `log --graph` não desenha uma topologia completa.
 - Merge de três vias é feito por arquivo; não há granularidade por trecho (hunk). Conflitos são marcados no arquivo inteiro.
-- Não há `.gitignore`, `git clone` no terminal nem `restore --staged` com `--source`.
+- Não há `restore --staged` com `--source`.
 - `checkout` usa heurística para distinguir branch de caminho.
 - O GitHub e o `gh` são simulados: não há rede nem autenticação real. Repositórios criados no GitHub simulado (URL `https://github.devexe.local/<conta>/<repo>.git`) guardam pull requests, issues, estrelas e pushes no próprio GitHub simulado. Os pull requests do remoto da campanha continuam em `.git/pulls.json` do projeto. Conflitos são resolvidos no terminal (`git fetch`, `git merge`, `git push`); o app só lista os arquivos em conflito.
 - O interpretador JavaScript aceita um subconjunto: sem classes, template literals e arrow functions.

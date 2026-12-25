@@ -47,10 +47,20 @@ describe('cloneRepository', () => {
     expect(repo.status().staged).toEqual([]);
   });
 
+  it('clona um repositório hospedado pelo endereço HTTPS e grava esse endereço como origin', () => {
+    const fs = new VirtualFS();
+    seedRemoteRepository(fs, '/srv/github/ana/loja.git', { 'README.md': 'oi\n' }, 'inicial');
+    cloneRepository(fs, 'https://github.devexe.local/ana/loja.git', TARGET);
+    expect(fs.readFile(`${TARGET}/README.md`)).toBe('oi\n');
+    expect(GitRepository.open(fs, TARGET).remotes()).toEqual([
+      { name: 'origin', url: 'https://github.devexe.local/ana/loja.git' },
+    ]);
+  });
+
   it('recusa um remoto que não é um repositório', () => {
     const fs = new VirtualFS();
     fs.mkdir('/srv/remote/vazio', { recursive: true });
-    expect(() => cloneRepository(fs, '/srv/remote/vazio', TARGET)).toThrow(/does not appear to be a git repository/);
+    expect(() => cloneRepository(fs, '/srv/remote/vazio', TARGET)).toThrow(/não parece ser um repositório Git/);
   });
 
   it('recusa um destino que já tem conteúdo', () => {
@@ -58,6 +68,6 @@ describe('cloneRepository', () => {
     seedRemoteRepository(fs, REMOTE, { 'README.md': 'oi\n' }, 'inicial');
     fs.mkdir(TARGET, { recursive: true });
     fs.writeFile(`${TARGET}/existente.txt`, 'x');
-    expect(() => cloneRepository(fs, REMOTE, TARGET)).toThrow(/already exists and is not an empty directory/);
+    expect(() => cloneRepository(fs, REMOTE, TARGET)).toThrow(/já existe e não é um diretório vazio/);
   });
 });

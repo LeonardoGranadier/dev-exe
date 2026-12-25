@@ -5,6 +5,7 @@ import { FALLBACK_AUTHOR, writeCommit } from './commit';
 import { GitError } from './errors';
 import { GitRepository } from './GitRepository';
 import { filesOf } from './graph';
+import { remoteDirOf } from './hosts';
 import { objectsDir, writeObject } from './objects';
 import { childPath, readHead, readRef, writeRef, type RepoContext } from './store';
 
@@ -45,21 +46,21 @@ export function seedRemoteRepository(
   return sha;
 }
 
-export function cloneRepository(fs: VirtualFS, remoteDir: string, targetDir: string): void {
-  const remote = normalizePath(remoteDir);
+export function cloneRepository(fs: VirtualFS, source: string, targetDir: string): void {
+  const remote = normalizePath(remoteDirOf(source));
   const target = normalizePath(targetDir);
   if (!fs.isFile(childPath(remote, 'HEAD')) || !fs.isDir(objectsDir(remote))) {
-    throw new GitError(`fatal: '${remoteDir}' does not appear to be a git repository`);
+    throw new GitError(`fatal: '${source}' não parece ser um repositório Git`);
   }
   if (fs.isDir(target) && fs.readdir(target).length > 0) {
-    throw new GitError(`fatal: destination path '${targetDir}' already exists and is not an empty directory.`);
+    throw new GitError(`fatal: o caminho de destino '${targetDir}' já existe e não é um diretório vazio.`);
   }
 
   const branch = readHead(fs, remote).branch ?? DEFAULT_BRANCH;
   const remoteHasBranch = readRef(fs, remote, `refs/heads/${branch}`) !== null;
   fs.mkdir(target, { recursive: true });
   const repo = GitRepository.init(fs, target, { initialBranch: branch });
-  repo.addRemote('origin', remote);
+  repo.addRemote('origin', source);
   repo.fetch('origin');
   if (!remoteHasBranch) return;
 

@@ -1,4 +1,5 @@
-import { assertPushAllowed, recordPush } from '../../../github/hub';
+import { assertPushAllowed, canSee, currentAccount, readRepo, recordPush, repoFromDir } from '../../../github/hub';
+import { cloneRepository } from '../../git/bare';
 import { GitError } from '../../git/errors';
 import type { GitRepository } from '../../git/GitRepository';
 import { hubRepoDir } from '../../git/hosts';
@@ -10,6 +11,7 @@ import {
   gitOk,
   gitResult,
   gitUsage,
+  operandPath,
   repoAt,
   shortSha,
   subjectOf,
@@ -188,6 +190,29 @@ export function stashCommand(args: string[], { fs, session }: CommandContext): C
     default:
       return gitUsage(`error: subcomando de stash desconhecido: ${first}`);
   }
+}
+
+export function cloneCommand(args: string[], { fs, session }: CommandContext): CommandResult {
+  const flag = args.find((arg) => arg.startsWith('-'));
+  if (flag !== undefined) return gitUsage(`error: opção desconhecida: ${flag}`);
+  if (args.length === 0 || args.length > 2) return gitUsage('uso: git clone <repositório> [<diretório>]');
+  const [source, dirOperand] = args;
+  const hostedDir = hubRepoDir(source);
+  const origin = hostedDir === null ? operandPath(session, source) : source.trim();
+  const name = origin.replace(/\/+$/, '').split('/').pop()?.replace(/\.git$/, '') ?? '';
+  const dirName = dirOperand ?? name;
+  if (dirName === '') return gitUsage('uso: git clone <repositório> [<diretório>]');
+
+  if (hostedDir !== null) {
+    const parts = repoFromDir(hostedDir);
+    const meta = parts === null ? null : readRepo(fs, parts.owner, parts.name);
+    if (meta !== null && !canSee(meta, currentAccount(fs)?.username ?? null)) {
+      throw new GitError(`fatal: repositório '${source}' não encontrado`);
+    }
+  }
+
+  cloneRepository(fs, origin, operandPath(session, dirName));
+  return gitOk(`Clonando em '${dirName}'...`);
 }
 
 export function fetchCommand(args: string[], { fs, session }: CommandContext): CommandResult {

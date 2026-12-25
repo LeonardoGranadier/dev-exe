@@ -1,5 +1,6 @@
 import { GitError } from './errors';
 import { filesOf, type TreeFiles } from './graph';
+import { ignoreMatcher } from './ignore';
 import { readBlob, writeObject } from './objects';
 import { readConflicts, readHead, readIndex, writeConflicts, writeIndex, type RepoContext } from './store';
 import { unionPaths } from './transitions';
@@ -10,15 +11,28 @@ function pathspecError(input: string): GitError {
   return new GitError(`error: pathspec '${input}' did not match any file(s) known to git`);
 }
 
+function ignoredError(paths: string[]): GitError {
+  return new GitError(
+    `Os seguintes caminhos são ignorados por um dos seus arquivos .gitignore:\n${paths.join('\n')}`,
+  );
+}
+
 export function addPaths(ctx: RepoContext, inputs: string[]): void {
   const index: TreeFiles = { ...readIndex(ctx.fs, ctx.gitDir) };
   const headFiles = filesOf(ctx.fs, ctx.gitDir, readHead(ctx.fs, ctx.gitDir).sha);
+  const ignored = ignoreMatcher(ctx.fs, ctx.root);
+  const isTracked = (path: string): boolean => index[path] !== undefined || headFiles[path] !== undefined;
   const resolved = new Set<string>();
   for (const input of inputs) {
     const rel = relativeTo(ctx.root, input);
-    const present = listWorkFiles(ctx.fs, ctx.root).filter((path) => isUnder(path, rel));
+    const inScope = listWorkFiles(ctx.fs, ctx.root).filter((path) => isUnder(path, rel));
+    const present = inScope.filter((path) => isTracked(path) || !ignored(path));
+    const ignoredHere = inScope.filter((path) => !isTracked(path) && ignored(path));
     const tracked = unionPaths(index, headFiles).filter((path) => isUnder(path, rel));
-    if (present.length === 0 && tracked.length === 0) throw pathspecError(input);
+    if (present.length === 0 && tracked.length === 0) {
+      if (ignoredHere.length > 0 && rel !== '') throw ignoredError(ignoredHere);
+      if (ignoredHere.length === 0) throw pathspecError(input);
+    }
     const presentSet = new Set(present);
     for (const path of present) {
       const content = readWork(ctx.fs, ctx.root, path);

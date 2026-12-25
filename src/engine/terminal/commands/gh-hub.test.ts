@@ -9,6 +9,7 @@ import {
   signIn,
   signOut,
 } from '../../../github/hub';
+import { GitRepository } from '../../git/GitRepository';
 import { readCommit } from '../../git/objects';
 import type { ShellSession } from '../../types';
 import { Shell } from '../Shell';
@@ -156,5 +157,31 @@ describe('gh repo create', () => {
     expect(result.exitCode).toBe(0);
     expect(result.stdout).toContain(`${HOST}/ana/projeto`);
     expect(readRepo(fs, 'ana', 'projeto')).toMatchObject({ visibility: 'private', description: 'um projeto' });
+  });
+});
+
+describe('git clone de repositório hospedado', () => {
+  it('clona pelo endereço do GitHub simulado e mantém o endereço como origin', () => {
+    const { fs, run } = setupHostedRepo();
+    run('git push -u origin main');
+    fs.mkdir('/home/dev/copias', { recursive: true });
+    const session = { cwd: '/home/dev/copias', history: [] };
+    const shell = new Shell(createAllCommands());
+    const result = shell.execute(`git clone ${HOST}/ana/app.git`, fs, session);
+    expect(result.exitCode).toBe(0);
+    expect(fs.readFile('/home/dev/copias/app/a.txt')).toBe('base\n');
+    expect(GitRepository.open(fs, '/home/dev/copias/app').remotes()).toEqual([
+      { name: 'origin', url: `${HOST}/ana/app.git` },
+    ]);
+  });
+
+  it('não clona repositório privado de outra pessoa', () => {
+    const { fs, run } = setupHostedRepo();
+    createRepository(fs, { name: 'segredo', description: '', visibility: 'private' });
+    createAccount(fs, { username: 'bob', displayName: 'Bob' });
+    signIn(fs, 'bob');
+    const result = run(`git clone ${HOST}/ana/segredo.git`);
+    expect(result.exitCode).toBe(128);
+    expect(result.stderr).toContain('não encontrado');
   });
 });
