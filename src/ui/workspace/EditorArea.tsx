@@ -1,13 +1,19 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react';
-import Editor, { type OnMount } from '@monaco-editor/react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef } from 'react';
+import type { OnMount } from '@monaco-editor/react';
 import { useGameStore, type GameMode } from '../../store/gameStore';
 import { VirtualFS } from '../../engine/fs/VirtualFS';
 import { HOME } from '../../engine/fs/path';
 import { fileGitState, type FileGitState } from '../../engine/git/fileState';
 import { fileIcon, languageFor, readContent } from './fsUtils';
-import { monaco } from './monacoSetup';
 
 type CodeEditor = Parameters<OnMount>[0];
+
+const MonacoEditor = lazy(async () => {
+  await import('./monacoSetup');
+  return import('@monaco-editor/react');
+});
+
+const EDITOR_LOADING = <span className="text-sm text-[#8b949e]">Carregando editor…</span>;
 
 const GIT_BADGE: Record<FileGitState, { label: string; className: string }> = {
   conflict: { label: 'conflito', className: 'text-[#f85149]' },
@@ -118,7 +124,7 @@ export function EditorArea() {
     applyingExternalRef.current = false;
   }, [storedContent, activeFile]);
 
-  const handleMount: OnMount = (editor) => {
+  const handleMount: OnMount = (editor, monaco) => {
     editorRef.current = editor;
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => flush());
     const model = editor.getModel();
@@ -159,27 +165,29 @@ export function EditorArea() {
             {gitState && <span className={`shrink-0 ${GIT_BADGE[gitState].className}`}>{GIT_BADGE[gitState].label}</span>}
           </div>
           <div className="min-h-0 flex-1">
-            <Editor
-              path={activeFile}
-              defaultValue={storedContent}
-              defaultLanguage={languageFor(activeFile)}
-              language={languageFor(activeFile)}
-              theme="devexe-dark"
-              onMount={handleMount}
-              onChange={handleChange}
-              loading={<span className="text-sm text-[#8b949e]">Carregando editor…</span>}
-              options={{
-                automaticLayout: true,
-                fontFamily: "ui-monospace, SFMono-Regular, 'JetBrains Mono', Menlo, Consolas, monospace",
-                fontSize: 14,
-                minimap: { enabled: false },
-                scrollBeyondLastLine: false,
-                tabSize: 2,
-                wordWrap: 'on',
-                renderLineHighlight: 'line',
-                padding: { top: 8 },
-              }}
-            />
+            <Suspense fallback={EDITOR_LOADING}>
+              <MonacoEditor
+                path={activeFile}
+                defaultValue={storedContent}
+                defaultLanguage={languageFor(activeFile)}
+                language={languageFor(activeFile)}
+                theme="devexe-dark"
+                onMount={handleMount}
+                onChange={handleChange}
+                loading={EDITOR_LOADING}
+                options={{
+                  automaticLayout: true,
+                  fontFamily: "ui-monospace, SFMono-Regular, 'JetBrains Mono', Menlo, Consolas, monospace",
+                  fontSize: 14,
+                  minimap: { enabled: false },
+                  scrollBeyondLastLine: false,
+                  tabSize: 2,
+                  wordWrap: 'on',
+                  renderLineHighlight: 'line',
+                  padding: { top: 8 },
+                }}
+              />
+            </Suspense>
           </div>
         </>
       )}

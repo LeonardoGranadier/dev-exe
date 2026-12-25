@@ -37,5 +37,3 @@ monaco.editor.defineTheme('devexe-dark', {
 });
 
 loader.config({ monaco });
-
-export { monaco };
