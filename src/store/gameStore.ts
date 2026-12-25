@@ -8,9 +8,9 @@ import { Shell } from '../engine/terminal/Shell';
 import type { CommandResult, Mission, ShellSession, TeamMessage } from '../engine/types';
 import { ACHIEVEMENTS, type GameEvent } from '../game/achievements';
 import { evaluateMission, missionContext, type MissionEvaluation } from '../game/evaluate';
-import { EQUIPMENT, formatMoney, purchaseBlocker, salaryFor } from '../game/career';
+import { EQUIPMENT, formatMoney, jobOfferLevel, payLevelFor, purchaseBlocker, salaryFor } from '../game/career';
 import { pickTeamEvent } from '../game/events';
-import { careerFromXp, promotionBetween } from '../game/progression';
+import { CAREER_LEVELS, careerFromXp, promotionBetween } from '../game/progression';
 import { ALL_MISSIONS, CAMPAIGN_MISSIONS, chapterOf, getMission, isChapterEnd, isChapterStart } from '../game/missions';
 import { createInitialFs } from '../game/world';
 import { playSound } from '../game/sound';
@@ -53,6 +53,8 @@ export interface GameState {
   money: number;
   ownedEquipment: string[];
   reputation: number;
+  jobLevel: number;
+  jobOffer: number | null;
   gameDay: number;
   hintsUsed: Record<string, number>;
   commandCount: number;
@@ -74,6 +76,8 @@ export interface GameState {
   purgeTrashItem: (id: string) => void;
   emptyTrash: () => void;
   buyEquipment: (id: string) => string | null;
+  acceptJobOffer: () => string | null;
+  declineJobOffer: () => void;
   openFile: (path: string) => void;
   closeFile: (path: string) => void;
   copyToEditor: (name: string, content: string) => string;
@@ -233,7 +237,7 @@ export const useGameStore = create<GameState>()(
 
       function paySalary(): void {
         const state = get();
-        const amount = salaryFor(careerFromXp(state.xp).level);
+        const amount = salaryFor(payLevelFor(careerFromXp(state.xp).level, state.jobLevel));
         set({
           money: state.money + amount,
           inbox: capInbox([
@@ -290,10 +294,23 @@ export const useGameStore = create<GameState>()(
         const state = get();
         const event = pickTeamEvent(state.seenEvents);
         if (!event) return;
+        const reputation = state.reputation + event.reputation;
+        const offer = jobOfferLevel(reputation, payLevelFor(careerFromXp(state.xp).level, state.jobLevel));
+        const offerArrived = offer !== null && offer !== state.jobOffer;
+        const offerNote = offerArrived
+          ? [
+              inboxEntry(
+                'RH',
+                'Recursos Humanos',
+                `Oferta de emprego: ${CAREER_LEVELS[offer - 1].title} por ${formatMoney(salaryFor(offer))} por dia. Aceite ou recuse na aba Carreira.`,
+              ),
+            ]
+          : [];
         set({
           seenEvents: [...state.seenEvents, event.id],
-          reputation: state.reputation + event.reputation,
-          inbox: capInbox([...state.inbox, inboxEntry(event.from, event.role, event.text)]),
+          reputation,
+          jobOffer: offer,
+          inbox: capInbox([...state.inbox, inboxEntry(event.from, event.role, event.text), ...offerNote]),
         });
         addXp(event.xp);
       }
@@ -308,6 +325,8 @@ export const useGameStore = create<GameState>()(
         money: 0,
         ownedEquipment: [],
         reputation: 0,
+        jobLevel: 0,
+        jobOffer: null,
         gameDay: 0,
         hintsUsed: {},
         commandCount: 0,
@@ -463,6 +482,32 @@ export const useGameStore = create<GameState>()(
           return null;
         },
 
+        acceptJobOffer: () => {
+          const state = get();
+          if (state.jobOffer === null) return 'Nenhuma oferta no momento.';
+          const payLevel = payLevelFor(careerFromXp(state.xp).level, state.jobLevel);
+          if (state.jobOffer <= payLevel) {
+            set({ jobOffer: null });
+            return 'Esta oferta já não se aplica ao seu cargo.';
+          }
+          const title = CAREER_LEVELS[state.jobOffer - 1].title;
+          set({
+            jobLevel: state.jobOffer,
+            jobOffer: null,
+            inbox: capInbox([
+              ...state.inbox,
+              inboxEntry(
+                'RH',
+                'Recursos Humanos',
+                `Oferta aceita: seu salário por dia agora é o de ${title}, ${formatMoney(salaryFor(state.jobOffer))}.`,
+              ),
+            ]),
+          });
+          return null;
+        },
+
+        declineJobOffer: () => set({ jobOffer: null }),
+
         saveFile: (path, content, mode) => {
           const state = get();
           const target = mode ?? state.mode;
@@ -541,6 +586,8 @@ export const useGameStore = create<GameState>()(
             money: 0,
             ownedEquipment: [],
             reputation: 0,
+            jobLevel: 0,
+            jobOffer: null,
             gameDay: 0,
             hintsUsed: {},
             commandCount: 0,
@@ -568,6 +615,8 @@ export const useGameStore = create<GameState>()(
         money: state.money,
         ownedEquipment: state.ownedEquipment,
         reputation: state.reputation,
+        jobLevel: state.jobLevel,
+        jobOffer: state.jobOffer,
         gameDay: state.gameDay,
         hintsUsed: state.hintsUsed,
         commandCount: state.commandCount,

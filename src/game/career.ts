@@ -1,5 +1,7 @@
 import { CAREER_LEVELS } from './progression';
 
+export const OFFER_MIN_REPUTATION = 3;
+
 export interface Equipment {
   id: string;
   name: string;
@@ -44,6 +46,15 @@ const SALARY_BY_LEVEL = [300, 450, 650, 900, 1200];
 export function salaryFor(level: number): number {
   const index = Math.min(Math.max(level, 1), SALARY_BY_LEVEL.length) - 1;
   return SALARY_BY_LEVEL[index];
+}
+
+export function payLevelFor(careerLevel: number, jobLevel: number): number {
+  return Math.max(careerLevel, jobLevel);
+}
+
+export function jobOfferLevel(reputation: number, payLevel: number): number | null {
+  if (reputation < OFFER_MIN_REPUTATION || payLevel >= CAREER_LEVELS.length) return null;
+  return payLevel + 1;
 }
 
 export function formatMoney(value: number): string {

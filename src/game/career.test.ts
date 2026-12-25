@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CAREER_LEVELS } from './progression';
-import { EQUIPMENT, purchaseBlocker, salaryFor } from './career';
+import { EQUIPMENT, jobOfferLevel, OFFER_MIN_REPUTATION, payLevelFor, purchaseBlocker, salaryFor } from './career';
 
 const monitor = EQUIPMENT.find((e) => e.id === 'monitor-extra')!;
 const ssd = EQUIPMENT.find((e) => e.id === 'ssd')!;
@@ -46,5 +46,22 @@ describe('purchaseBlocker', () => {
     expect(purchaseBlocker(monitor, { owned: [], money: monitor.price - 1, level: monitor.minLevel })).toBe(
       'Saldo insuficiente.',
     );
+  });
+});
+
+describe('ofertas de emprego', () => {
+  it('paga pelo maior entre cargo de carreira e cargo aceito', () => {
+    expect(payLevelFor(2, 0)).toBe(2);
+    expect(payLevelFor(2, 4)).toBe(4);
+  });
+
+  it('só oferece depois da reputação mínima e sempre um cargo acima do que já é pago', () => {
+    expect(jobOfferLevel(OFFER_MIN_REPUTATION - 1, 1)).toBeNull();
+    expect(jobOfferLevel(OFFER_MIN_REPUTATION, 1)).toBe(2);
+    expect(jobOfferLevel(OFFER_MIN_REPUTATION, 3)).toBe(4);
+  });
+
+  it('não oferece nada no cargo máximo', () => {
+    expect(jobOfferLevel(99, CAREER_LEVELS.length)).toBeNull();
   });
 });

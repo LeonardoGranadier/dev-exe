@@ -1,22 +1,28 @@
 import { useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { EQUIPMENT, formatMoney, purchaseBlocker, salaryFor, type Equipment } from '../../game/career';
-import { careerFromXp } from '../../game/progression';
+import { EQUIPMENT, formatMoney, payLevelFor, purchaseBlocker, salaryFor, type Equipment } from '../../game/career';
+import { CAREER_LEVELS, careerFromXp } from '../../game/progression';
 import { useGameStore } from '../../store/gameStore';
 
 export function CareerPanel() {
-  const { xp, money, reputation, ownedEquipment } = useGameStore(
+  const { xp, money, reputation, ownedEquipment, jobLevel, jobOffer } = useGameStore(
     useShallow((s) => ({
       xp: s.xp,
       money: s.money,
       reputation: s.reputation,
       ownedEquipment: s.ownedEquipment,
+      jobLevel: s.jobLevel,
+      jobOffer: s.jobOffer,
     })),
   );
   const buyEquipment = useGameStore((s) => s.buyEquipment);
+  const acceptJobOffer = useGameStore((s) => s.acceptJobOffer);
+  const declineJobOffer = useGameStore((s) => s.declineJobOffer);
   const [error, setError] = useState<string | null>(null);
   const career = careerFromXp(xp);
+  const payLevel = payLevelFor(career.level, jobLevel);
   const owned = new Set(ownedEquipment);
+  const offerTitle = jobOffer !== null ? CAREER_LEVELS[jobOffer - 1].title : null;
 
   return (
     <div className="space-y-4">
@@ -34,9 +40,34 @@ export function CareerPanel() {
 
       <dl className="grid grid-cols-3 gap-2">
         <Stat label="Saldo" value={formatMoney(money)} />
-        <Stat label="Salário por dia" value={formatMoney(salaryFor(career.level))} />
+        <Stat label="Salário por dia" value={formatMoney(salaryFor(payLevel))} />
         <Stat label="Reputação" value={String(reputation)} />
       </dl>
+
+      {jobOffer !== null && offerTitle !== null && (
+        <section aria-label="Oferta de emprego" className="space-y-2 rounded-lg border border-sky-500/40 bg-sky-500/5 p-2.5">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-sky-300">Oferta de emprego</h3>
+          <p className="text-sm text-zinc-200">
+            {offerTitle} · {formatMoney(salaryFor(jobOffer))} por dia
+          </p>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => setError(acceptJobOffer())}
+              className="rounded border border-sky-500/50 px-2 py-1 text-[11px] text-sky-200 transition-colors hover:bg-sky-500/10"
+            >
+              Aceitar
+            </button>
+            <button
+              type="button"
+              onClick={declineJobOffer}
+              className="rounded border border-zinc-700 px-2 py-1 text-[11px] text-zinc-400 transition-colors hover:bg-zinc-800"
+            >
+              Recusar
+            </button>
+          </div>
+        </section>
+      )}
 
       <section aria-label="Loja de equipamentos" className="space-y-2">
         <h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-500">Loja de equipamentos</h3>
