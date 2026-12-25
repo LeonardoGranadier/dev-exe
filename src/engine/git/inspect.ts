@@ -2,6 +2,7 @@ import type { FileChange, GitStatus } from './types';
 import { filesOf, type TreeFiles } from './graph';
 import { readBlob } from './objects';
 import { formatFileDiff } from './diff';
+import { ignoreMatcher } from './ignore';
 import { readConflicts, readHead, readIndex, readMarker, readRebaseState, type RepoContext } from './store';
 import { resolveRevision } from './revision';
 import { unionPaths } from './transitions';
@@ -28,7 +29,8 @@ export function statusOf(ctx: RepoContext): GitStatus {
     else if (work !== index[path]) unstaged.push({ path, kind: 'modified' });
   }
 
-  const untracked = listWorkFiles(ctx.fs, ctx.root).filter((path) => index[path] === undefined);
+  const ignored = ignoreMatcher(ctx.fs, ctx.root);
+  const untracked = listWorkFiles(ctx.fs, ctx.root).filter((path) => index[path] === undefined && !ignored(path));
 
   return {
     branch: head.branch,
