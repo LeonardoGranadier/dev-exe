@@ -4,6 +4,7 @@ import { VirtualFS } from '../engine/fs/VirtualFS';
 import { ACHIEVEMENTS } from '../game/achievements';
 import { EQUIPMENT, formatMoney, salaryFor } from '../game/career';
 import { CAMPAIGN_MISSIONS, CHAPTERS } from '../game/missions';
+import { careerFromXp } from '../game/progression';
 import { activeMissions, campaignFinished, completeInput, promptFor, useGameStore } from './gameStore';
 
 const store = () => useGameStore.getState();
@@ -315,5 +316,61 @@ describe('carreira e vida', () => {
     expect(store().money).toBe(0);
     expect(store().ownedEquipment).toEqual([]);
     expect(store().reputation).toBe(0);
+  });
+});
+
+describe('ofertas de emprego', () => {
+  const offerLevel = 2;
+
+  function reachReputation(value: number) {
+    useGameStore.setState({ reputation: value });
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    store().runCommand('git init');
+  }
+
+  it('reputação mínima gera oferta e avisa o RH', () => {
+    reachReputation(2);
+    expect(store().reputation).toBeGreaterThanOrEqual(3);
+    expect(store().jobOffer).toBe(offerLevel);
+    expect(store().inbox.some((m) => m.from === 'RH' && m.text.includes('Oferta de emprego'))).toBe(true);
+  });
+
+  it('aceitar eleva o salário por dia sem mudar o cargo de carreira', () => {
+    reachReputation(2);
+    expect(store().acceptJobOffer()).toBeNull();
+    expect(store().jobLevel).toBe(offerLevel);
+    expect(store().jobOffer).toBeNull();
+    expect(careerFromXp(store().xp).level).toBe(1);
+    useGameStore.setState({ money: 0 });
+    store().runCommand('cd loja');
+    store().runCommand('mkdir src');
+    expect(store().money).toBe(salaryFor(offerLevel));
+  });
+
+  it('recusar limpa a oferta e nova reputação oferece de novo', () => {
+    reachReputation(2);
+    store().declineJobOffer();
+    expect(store().jobOffer).toBeNull();
+    expect(store().jobLevel).toBe(0);
+    reachReputation(store().reputation);
+    expect(store().jobOffer).toBe(offerLevel);
+  });
+
+  it('oferta já coberta pela carreira não é aceita', () => {
+    useGameStore.setState({ xp: 600, jobOffer: 2 });
+    expect(store().acceptJobOffer()).toBe('Esta oferta já não se aplica ao seu cargo.');
+    expect(store().jobLevel).toBe(0);
+    expect(store().jobOffer).toBeNull();
+  });
+
+  it('sem oferta pendente, aceitar avisa', () => {
+    expect(store().acceptJobOffer()).toBe('Nenhuma oferta no momento.');
+  });
+
+  it('resetAll zera cargo aceito e oferta', () => {
+    useGameStore.setState({ jobLevel: 3, jobOffer: 4 });
+    store().resetAll();
+    expect(store().jobLevel).toBe(0);
+    expect(store().jobOffer).toBeNull();
   });
 });
