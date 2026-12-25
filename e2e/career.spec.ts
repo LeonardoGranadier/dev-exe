@@ -101,3 +101,20 @@ test.describe('entrevista de emprego', () => {
     assertClean(w);
   });
 });
+
+test.describe('projetos pessoais', () => {
+  test('começar um projeto mostra o andamento e bloqueia o de cargo maior', async ({ page }) => {
+    const w = await open(page);
+    const career = await openCareer(page);
+    const bot = career.getByRole('listitem').filter({ hasText: 'Bot de relatórios' });
+    await expect(bot.getByRole('button', { name: 'Começar' })).toBeDisabled();
+    await expect(bot).toContainText('Disponível a partir de Desenvolvedor Júnior.');
+
+    const blog = career.getByRole('listitem').filter({ hasText: 'Blog pessoal' });
+    await blog.getByRole('button', { name: 'Começar' }).click();
+    await expect(blog).toContainText('Em andamento');
+    await expect(blog).toContainText('Faltam 2 missões para concluir.');
+    await expect(bot.getByRole('button', { name: 'Começar' })).toBeDisabled();
+    assertClean(w);
+  });
+});

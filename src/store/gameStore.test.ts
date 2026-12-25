@@ -4,6 +4,7 @@ import { VirtualFS } from '../engine/fs/VirtualFS';
 import { ACHIEVEMENTS } from '../game/achievements';
 import { EQUIPMENT, formatMoney, salaryFor } from '../game/career';
 import { INTERVIEW_QUESTIONS } from '../game/interview';
+import { SIDE_PROJECTS } from '../game/projects';
 import { CAMPAIGN_MISSIONS, CHAPTERS } from '../game/missions';
 import { careerFromXp } from '../game/progression';
 import { activeMissions, campaignFinished, completeInput, promptFor, useGameStore } from './gameStore';
@@ -407,5 +408,53 @@ describe('ofertas de emprego', () => {
     expect(store().jobLevel).toBe(0);
     expect(store().jobOffer).toBeNull();
     expect(store().interview).toBeNull();
+  });
+});
+
+describe('projetos pessoais', () => {
+  const blog = SIDE_PROJECTS[0];
+
+  function completeFirstMission() {
+    store().runCommand('cd loja');
+    store().runCommand('mkdir src');
+  }
+
+  it('bloqueia projeto que exige cargo mais alto', () => {
+    expect(store().startSideProject('bot-relatorios')).toBe('Disponível a partir de Desenvolvedor Júnior.');
+    expect(store().sideProject).toBeNull();
+  });
+
+  it('começa um projeto e bloqueia outro enquanto ele não termina', () => {
+    expect(store().startSideProject(blog.id)).toBeNull();
+    expect(store().sideProject).toEqual({ id: blog.id, missionsLeft: blog.missions });
+    expect(store().startSideProject(blog.id)).toBe('Você já tem um projeto em andamento.');
+  });
+
+  it('concluir o projeto paga XP e reputação, registra no inbox e libera um novo', () => {
+    expect(store().startSideProject(blog.id)).toBeNull();
+    useGameStore.setState({ sideProject: { id: blog.id, missionsLeft: 1 } });
+    const xpBefore = store().xp;
+    completeFirstMission();
+    expect(store().sideProject).toBeNull();
+    expect(store().sideProjectsDone).toEqual([blog.id]);
+    expect(store().reputation).toBe(blog.reputation);
+    expect(store().xp).toBeGreaterThanOrEqual(xpBefore + blog.xp);
+    expect(store().inbox.some((m) => m.text.includes(`Projeto pessoal concluído: ${blog.title}`))).toBe(true);
+    expect(store().startSideProject(blog.id)).toBe('Você já concluiu este projeto.');
+  });
+
+  it('cada missão da campanha adianta o projeto em andamento', () => {
+    expect(store().startSideProject(blog.id)).toBeNull();
+    completeFirstMission();
+    expect(store().completedMissions).toContain(first.id);
+    expect(store().sideProject).toEqual({ id: blog.id, missionsLeft: blog.missions - 1 });
+    expect(store().sideProjectsDone).toEqual([]);
+  });
+
+  it('resetAll zera projeto em andamento e concluídos', () => {
+    useGameStore.setState({ sideProject: { id: blog.id, missionsLeft: 1 }, sideProjectsDone: [SIDE_PROJECTS[1].id] });
+    store().resetAll();
+    expect(store().sideProject).toBeNull();
+    expect(store().sideProjectsDone).toEqual([]);
   });
 });
