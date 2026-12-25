@@ -55,7 +55,7 @@ export interface TeamMessage {
   text: string;
 }
 
-export type ChapterId = 1 | 2 | 3 | 4 | 5;
+export type ChapterId = 1 | 2 | 3 | 4 | 5 | 6;
 
 export interface Mission {
   id: string;

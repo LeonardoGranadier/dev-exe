@@ -75,6 +75,19 @@ const SOLUTIONS: Record<string, string[]> = {
     'git commit -m "Merge da release 0.9"',
   ],
   'c5-m5-limpar-branches': ['git branch -d feature/alertas', 'git branch -d feature/corrige-desconto'],
+  'c6-m1-erros-no-log': ['grep -i erro /home/dev/servidor/logs/loja.log > /home/dev/incidentes.txt'],
+  'c6-m2-backup-e-arquivo': [
+    'mkdir /home/dev/backup',
+    'cp -r /home/dev/servidor/logs /home/dev/backup',
+    'mkdir -p /home/dev/servidor/arquivo',
+    'mv /home/dev/servidor/logs/loja-outubro.log /home/dev/servidor/arquivo',
+    'mv /home/dev/servidor/logs/loja-novembro.log /home/dev/servidor/arquivo',
+  ],
+  'c6-m3-limpeza-do-deploy': [
+    'ls -a /home/dev/servidor/deploy',
+    'rm /home/dev/servidor/deploy/.deploy.lock',
+    'rm -r /home/dev/servidor/deploy/tmp',
+  ],
   'secret-cafe': ['git add docs/cafe.txt', 'git commit -m "Adiciona receita do café"'],
   'secret-sudo-fantasma': ['git reflog', 'git reset --hard {{Conserta sudo do servidor}}'],
 };
@@ -102,10 +115,10 @@ function freshFs(): VirtualFS {
 }
 
 describe('estrutura da campanha', () => {
-  it('tem 25 missões de campanha e 2 secretas', () => {
-    expect(CAMPAIGN_MISSIONS).toHaveLength(25);
+  it('tem 28 missões de campanha e 2 secretas', () => {
+    expect(CAMPAIGN_MISSIONS).toHaveLength(28);
     expect(SECRET_MISSIONS).toHaveLength(2);
-    expect(ALL_MISSIONS).toHaveLength(27);
+    expect(ALL_MISSIONS).toHaveLength(30);
   });
 
   it('todos os ids são únicos', () => {
@@ -113,7 +126,7 @@ describe('estrutura da campanha', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it('as missões de campanha seguem a ordem de cinco por capítulo', () => {
+  it('as missões de campanha seguem a ordem de cinco por capítulo, exceto o último', () => {
     CAMPAIGN_MISSIONS.forEach((mission, index) => {
       expect(mission.chapter).toBe(Math.floor(index / 5) + 1);
     });
@@ -160,8 +173,8 @@ describe('estrutura da campanha', () => {
     });
   });
 
-  it('CHAPTERS cobre os cinco capítulos em ordem', () => {
-    expect(CHAPTERS.map((chapter) => chapter.id)).toEqual([1, 2, 3, 4, 5]);
+  it('CHAPTERS cobre os seis capítulos em ordem', () => {
+    expect(CHAPTERS.map((chapter) => chapter.id)).toEqual([1, 2, 3, 4, 5, 6]);
     CHAPTERS.forEach((chapter) => {
       expect(chapter.title.trim()).not.toBe('');
       expect(chapter.subtitle.trim()).not.toBe('');

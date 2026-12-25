@@ -4,6 +4,7 @@ import { CHAPTER_2_MISSIONS } from './chapter2';
 import { CHAPTER_3_MISSIONS } from './chapter3';
 import { CHAPTER_4_MISSIONS } from './chapter4';
 import { CHAPTER_5_MISSIONS } from './chapter5';
+import { CHAPTER_6_MISSIONS } from './chapter6';
 import { SECRET_MISSIONS } from './secret';
 
 export interface ChapterInfo {
@@ -20,6 +21,7 @@ export const CAMPAIGN_MISSIONS: Mission[] = [
   ...CHAPTER_3_MISSIONS,
   ...CHAPTER_4_MISSIONS,
   ...CHAPTER_5_MISSIONS,
+  ...CHAPTER_6_MISSIONS,
 ];
 
 export { SECRET_MISSIONS };
@@ -61,6 +63,13 @@ export const CHAPTERS: ChapterInfo[] = [
     subtitle: 'Integração, reverts e limpeza do repositório',
     intro: 'Agora o time é seu. Integre o que está pendente, desfaça o que não deveria estar lá e deixe o repositório limpo.',
     outro: 'Repositório limpo, time integrado e a campanha chegando ao fim. Você foi de estagiário a Tech Lead.',
+  },
+  {
+    id: 6,
+    title: 'Operações do servidor',
+    subtitle: 'Logs, backups e limpeza do deploy',
+    intro: 'O servidor da loja também é sua responsabilidade. Hoje você lê os logs, guarda cópias de segurança e limpa o que um deploy antigo deixou para trás.',
+    outro: 'Logs lidos, backup feito e o deploy limpo. Você já mexe nos arquivos do servidor sem medo de perder nada.',
   },
 ];
 

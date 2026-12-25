@@ -22,7 +22,7 @@ describe('capítulos', () => {
 
   it('chapterOf devolve as informações do capítulo da missão', () => {
     expect(chapterOf(CAMPAIGN_MISSIONS[0])?.id).toBe(1);
-    expect(chapterOf(CAMPAIGN_MISSIONS[CAMPAIGN_MISSIONS.length - 1])?.id).toBe(5);
+    expect(chapterOf(CAMPAIGN_MISSIONS[CAMPAIGN_MISSIONS.length - 1])?.id).toBe(6);
   });
 
   it('missões secretas não são campanha', () => {

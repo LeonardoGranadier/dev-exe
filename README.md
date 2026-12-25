@@ -1,6 +1,6 @@
 # DEV.EXE — Do Júnior ao Tech Lead
 
-Jogo web que ensina programação, Git, GitHub e Linux por meio do dia a dia de um desenvolvedor numa equipe fictícia. Você trabalha num terminal e num editor simulados, resolve missões em 5 capítulos e sobe na carreira de Estagiário a Tech Lead.
+Jogo web que ensina programação, Git, GitHub e Linux por meio do dia a dia de um desenvolvedor numa equipe fictícia. Você trabalha num terminal e num editor simulados, resolve missões em 6 capítulos e sobe na carreira de Estagiário a Tech Lead.
 
 Nada executa no sistema operacional real: o terminal, o sistema de arquivos e o Git são simulados em memória e persistidos no navegador.
 
@@ -27,7 +27,7 @@ Para o E2E, o Playwright usa `/usr/bin/chromium` quando o arquivo existe; caso c
 
 ## Como jogar
 
-- **Campanha**: 25 missões em 5 capítulos. O objetivo de cada missão é verificado pelo estado real do projeto (arquivos, conteúdo, testes, commits, branches), nunca pelo comando digitado.
+- **Campanha**: 28 missões em 6 capítulos. O objetivo de cada missão é verificado pelo estado real do projeto (arquivos, conteúdo, testes, commits, branches), nunca pelo comando digitado.
 - **Sandbox**: sem missões, para experimentar o terminal e o Git livremente.
 - **Progresso**: XP, carreira, conquistas e missões secretas. Tudo é salvo automaticamente no `localStorage` do navegador.
 - **Carreira**: cada missão da campanha paga um salário conforme o cargo. Na aba Carreira do Gerenciador de Tarefas, o saldo compra equipamentos (alguns exigem um cargo mínimo), e os feedbacks da equipe somam reputação. Com reputação suficiente, o RH oferece um cargo acima. Para aceitar, é preciso passar em uma entrevista de 3 perguntas (2 acertos bastam): aprovado, o salário por dia passa a ser o do novo cargo, sem mudar o cargo de carreira; reprovado, a oferta é cancelada e você perde 1 de reputação. Projetos pessoais, liberados por cargo, rodam um de cada vez: cada missão da campanha adianta o projeto, e concluí-lo dá XP e reputação.
@@ -80,7 +80,7 @@ Pontos de decisão:
 
 Resultado da última execução:
 
-- **Vitest**: 23 arquivos, 394 testes, todos passando. Cobrem o motor Git (repositório, integração, remotos, bare), o parser e o Shell do terminal, os comandos (inclusive `gh` e `git push` para repositórios hospedados), o GitHub simulado (contas, repositórios, branches, PRs, revisões, issues), o interpretador de linguagem, o executor de testes, as missões (cada uma com script de solução), o store, o gerenciador de janelas, o calendário, o áudio (sons sintetizados e trilha ambiente, com um `AudioContext` falso) e o histórico e endereços do navegador.
+- **Vitest**: 27 arquivos, 443 testes, todos passando. Cobrem o motor Git (repositório, integração, remotos, bare), o parser e o Shell do terminal, os comandos (inclusive `gh` e `git push` para repositórios hospedados), o GitHub simulado (contas, repositórios, branches, PRs, revisões, issues), o interpretador de linguagem, o executor de testes, as missões (cada uma com script de solução), o store, o gerenciador de janelas, o calendário, o áudio (sons sintetizados e trilha ambiente, com um `AudioContext` falso) e o histórico e endereços do navegador.
 - **Playwright**: 17 testes. Na campanha (14): carregamento com barra de tarefas e email de boas-vindas, menu Iniciar, `pwd`/`help`/Tab, conclusão da missão 1 com XP, capítulo 1 aberto e fechado por mensagens da equipe, troca de modo, controles de janela (minimizar mantém o estado do terminal, arrastar, maximizar, fechar), editor com Monaco local e selo de estado Git, navegador (endereço, links, voltar/avançar, página não encontrada, trecho copiado para o editor) preferências de som e música ambiente que sobrevivem ao recarregar, comando com erro com sons ligados e layout de 390px sem overflow horizontal. No GitHub (3): criação de conta e repositório, validação de nome, estrela e issue; `git push` seguido de PR mesclado pelo app; layout de 390px.
 
 O build de produção passa. Os screenshots de 1280×800 e 390px foram conferidos visualmente.
