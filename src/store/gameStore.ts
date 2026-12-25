@@ -68,6 +68,7 @@ export interface GameState {
   campaignAnnounced: boolean;
   soundOn: boolean;
   ambientOn: boolean;
+  temaHacker: boolean;
   certificateName: string;
   openTabs: string[];
   activeFile: string | null;
@@ -94,6 +95,7 @@ export interface GameState {
   setMode: (mode: GameMode) => void;
   toggleSound: () => void;
   toggleAmbient: () => void;
+  toggleTemaHacker: () => void;
   setCertificateName: (name: string) => void;
   resetAll: () => void;
 }
@@ -384,6 +386,7 @@ export const useGameStore = create<GameState>()(
         campaignAnnounced: false,
         soundOn: false,
         ambientOn: false,
+        temaHacker: true,
         certificateName: '',
         openTabs: [],
         activeFile: null,
@@ -650,6 +653,8 @@ export const useGameStore = create<GameState>()(
 
         toggleAmbient: () => set({ ambientOn: !get().ambientOn }),
 
+        toggleTemaHacker: () => set({ temaHacker: !get().temaHacker }),
+
         setCertificateName: (name) => set({ certificateName: name.trim().slice(0, 80) }),
 
         resetAll: () => {
@@ -707,6 +712,7 @@ export const useGameStore = create<GameState>()(
         campaignAnnounced: state.campaignAnnounced,
         soundOn: state.soundOn,
         ambientOn: state.ambientOn,
+        temaHacker: state.temaHacker,
         certificateName: state.certificateName,
         openTabs: state.openTabs,
         activeFile: state.activeFile,

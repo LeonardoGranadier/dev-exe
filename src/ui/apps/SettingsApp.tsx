@@ -5,9 +5,11 @@ export function SettingsApp() {
   const mode = useGameStore((s) => s.mode);
   const soundOn = useGameStore((s) => s.soundOn);
   const ambientOn = useGameStore((s) => s.ambientOn);
+  const temaHacker = useGameStore((s) => s.temaHacker);
   const setMode = useGameStore((s) => s.setMode);
   const toggleSound = useGameStore((s) => s.toggleSound);
   const toggleAmbient = useGameStore((s) => s.toggleAmbient);
+  const toggleTemaHacker = useGameStore((s) => s.toggleTemaHacker);
   const resetAll = useGameStore((s) => s.resetAll);
   const dialogRef = useRef<HTMLDialogElement>(null);
 
@@ -61,6 +63,15 @@ export function SettingsApp() {
         >
           <span>Música ambiente</span>
           <span className={ambientOn ? 'text-sky-400' : 'text-zinc-500'}>{ambientOn ? 'Ligada' : 'Desligada'}</span>
+        </button>
+        <button
+          type="button"
+          onClick={toggleTemaHacker}
+          aria-pressed={temaHacker}
+          className="flex w-full items-center justify-between rounded-md border border-zinc-800 px-3 py-2 hover:bg-zinc-900"
+        >
+          <span>Tema hacker</span>
+          <span className={temaHacker ? 'text-sky-400' : 'text-zinc-500'}>{temaHacker ? 'Ligado' : 'Desligado'}</span>
         </button>
         {!soundOn && <p className="text-xs text-zinc-500">A música ambiente só toca com os sons ligados.</p>}
       </section>

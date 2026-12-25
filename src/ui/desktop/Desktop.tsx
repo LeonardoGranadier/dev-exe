@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { APPS, type AppId } from '../../desktop/apps';
 import { useDesktopStore } from '../../desktop/desktopStore';
@@ -6,6 +6,7 @@ import { useGameStore } from '../../store/gameStore';
 import { playSound, startAmbient, stopAmbient } from '../../game/sound';
 import { AppContent } from '../apps/AppContent';
 import { AppIcon } from './AppIcon';
+import { DesktopMenu } from './DesktopMenu';
 import { Taskbar } from './Taskbar';
 import { StartMenu } from './StartMenu';
 import { Toasts } from './Toasts';
@@ -14,11 +15,15 @@ import { Window } from './Window';
 import './desktop.css';
 
 const MOBILE_BREAKPOINT = 768;
+const MENU_WIDTH = 208;
+const MENU_HEIGHT = 84;
 
 export function Desktop() {
   const areaRef = useRef<HTMLDivElement>(null);
   const startButtonRef = useRef<HTMLButtonElement>(null);
   const [selected, setSelected] = useState<AppId | null>(null);
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  const closeMenu = useCallback(() => setMenu(null), []);
 
   const windows = useDesktopStore(useShallow((s) => s.windows));
   const startMenuOpen = useDesktopStore((s) => s.startMenuOpen);
@@ -31,6 +36,7 @@ export function Desktop() {
   const prevInboxCount = useRef(inboxCount);
   const soundOn = useGameStore((s) => s.soundOn);
   const ambientOn = useGameStore((s) => s.ambientOn);
+  const temaHacker = useGameStore((s) => s.temaHacker);
 
   useEffect(() => {
     if (!soundOn || !ambientOn) return;
@@ -64,13 +70,22 @@ export function Desktop() {
   const openWindows = APPS.map((app) => windows[app.id]).filter((w) => w !== undefined);
 
   return (
-    <div className="dx-wallpaper fixed inset-0 flex flex-col overflow-hidden text-white">
+    <div className={`${temaHacker ? 'dx-wallpaper' : 'bg-[#008080]'} fixed inset-0 flex flex-col overflow-hidden text-white`}>
       <div
         ref={areaRef}
         data-desktop-area
         className="relative min-h-0 flex-1 overflow-hidden"
         onPointerDown={(e) => {
           if (e.target === e.currentTarget) setSelected(null);
+        }}
+        onContextMenu={(e) => {
+          if (e.target !== e.currentTarget) return;
+          e.preventDefault();
+          const rect = e.currentTarget.getBoundingClientRect();
+          setMenu({
+            x: Math.max(0, Math.min(e.clientX - rect.left, rect.width - MENU_WIDTH)),
+            y: Math.max(0, Math.min(e.clientY - rect.top, rect.height - MENU_HEIGHT)),
+          });
         }}
       >
         <nav aria-label="Ícones da área de trabalho" className="flex h-full flex-col flex-wrap content-start gap-1 p-2">
@@ -86,7 +101,7 @@ export function Desktop() {
           ))}
         </nav>
 
-        <Tux />
+        {temaHacker && <Tux />}
 
         {openWindows.map((win) => (
           <Window key={win.appId} win={win} areaRef={areaRef}>
@@ -95,6 +110,7 @@ export function Desktop() {
         ))}
 
         {startMenuOpen && <StartMenu areaRef={areaRef} anchorRef={startButtonRef} />}
+        {menu && <DesktopMenu x={menu.x} y={menu.y} areaRef={areaRef} onClose={closeMenu} />}
         <Toasts areaRef={areaRef} />
       </div>
 
