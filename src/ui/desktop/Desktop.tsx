@@ -9,6 +9,7 @@ import { AppIcon } from './AppIcon';
 import { Taskbar } from './Taskbar';
 import { StartMenu } from './StartMenu';
 import { Toasts } from './Toasts';
+import { Tux } from './Tux';
 import { Window } from './Window';
 import './desktop.css';
 
@@ -84,6 +85,8 @@ export function Desktop() {
             />
           ))}
         </nav>
+
+        <Tux />
 
         {openWindows.map((win) => (
           <Window key={win.appId} win={win} areaRef={areaRef}>
