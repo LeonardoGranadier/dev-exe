@@ -167,6 +167,16 @@ test.describe('desktop golden path', () => {
     const next = manager.getByRole('tabpanel').getByRole('listitem').filter({ hasText: 'Organizando o projeto' }).first();
     await expect(next).toContainText('em andamento');
 
+    await bringToFront(page, 'Gerenciador de Tarefas');
+    await manager.getByRole('tab', { name: 'Carreira' }).click();
+    const career = manager.getByRole('tabpanel');
+    const balance = career.locator('dt', { hasText: 'Saldo' }).locator('xpath=following-sibling::dd');
+    await expect(career).toContainText('Estagiário');
+    await expect(balance).toHaveText(/R\$\s*300,00/);
+    await career.getByRole('button', { name: 'Comprar' }).first().click();
+    await expect(career.getByText('Instalado')).toBeVisible();
+    await expect(balance).toHaveText(/R\$\s*150,00/);
+
     const tabsFit = await manager.getByRole('tablist', { name: 'Painéis' }).evaluate((el) => el.scrollWidth <= el.clientWidth);
     expect(tabsFit).toBe(true);
 

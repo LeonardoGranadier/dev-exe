@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { VirtualFS } from '../engine/fs/VirtualFS';
 import { ACHIEVEMENTS } from '../game/achievements';
+import { EQUIPMENT, formatMoney, salaryFor } from '../game/career';
 import { CAMPAIGN_MISSIONS, CHAPTERS } from '../game/missions';
 import { activeMissions, campaignFinished, completeInput, promptFor, useGameStore } from './gameStore';
 
@@ -267,5 +268,52 @@ describe('promoção de carreira', () => {
     store().runCommand('cd loja');
     store().runCommand('mkdir src');
     expect(store().inbox.some((m) => m.text.startsWith('Promoção'))).toBe(false);
+  });
+});
+
+describe('carreira e vida', () => {
+  const ssd = EQUIPMENT.find((e) => e.id === 'ssd')!;
+  const monitor = EQUIPMENT.find((e) => e.id === 'monitor-extra')!;
+
+  it('concluir missão de campanha deposita o salário do nível atual', () => {
+    useGameStore.setState({ xp: 600 });
+    store().runCommand('cd loja');
+    store().runCommand('mkdir src');
+    expect(store().completedMissions).toContain(first.id);
+    expect(store().money).toBe(salaryFor(3));
+    expect(store().inbox.some((m) => m.text.includes(formatMoney(salaryFor(3))))).toBe(true);
+  });
+
+  it('compra equipamento, desconta o saldo e não repete a compra', () => {
+    useGameStore.setState({ money: ssd.price + 10 });
+    expect(store().buyEquipment(ssd.id)).toBeNull();
+    expect(store().money).toBe(10);
+    expect(store().ownedEquipment).toEqual([ssd.id]);
+    expect(store().buyEquipment(ssd.id)).toBe('Você já tem este equipamento.');
+    expect(store().money).toBe(10);
+  });
+
+  it('recusa compra por nível de carreira, saldo ou id desconhecido', () => {
+    useGameStore.setState({ money: 9999 });
+    expect(store().buyEquipment(monitor.id)).toContain('Desenvolvedor Júnior');
+    useGameStore.setState({ xp: 600, money: 0 });
+    expect(store().buyEquipment(monitor.id)).toBe('Saldo insuficiente.');
+    expect(store().buyEquipment('nao-existe')).toBe('Equipamento não encontrado.');
+    expect(store().ownedEquipment).toEqual([]);
+  });
+
+  it('feedback da equipe soma reputação', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    store().runCommand('git init');
+    expect(store().seenEvents).toHaveLength(1);
+    expect(store().reputation).toBeGreaterThan(0);
+  });
+
+  it('resetAll zera saldo, equipamentos e reputação', () => {
+    useGameStore.setState({ money: 999, ownedEquipment: [ssd.id], reputation: 5 });
+    store().resetAll();
+    expect(store().money).toBe(0);
+    expect(store().ownedEquipment).toEqual([]);
+    expect(store().reputation).toBe(0);
   });
 });

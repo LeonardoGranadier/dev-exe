@@ -8,8 +8,9 @@ import { Shell } from '../engine/terminal/Shell';
 import type { CommandResult, Mission, ShellSession, TeamMessage } from '../engine/types';
 import { ACHIEVEMENTS, type GameEvent } from '../game/achievements';
 import { evaluateMission, missionContext, type MissionEvaluation } from '../game/evaluate';
+import { EQUIPMENT, formatMoney, purchaseBlocker, salaryFor } from '../game/career';
 import { pickTeamEvent } from '../game/events';
-import { promotionBetween } from '../game/progression';
+import { careerFromXp, promotionBetween } from '../game/progression';
 import { ALL_MISSIONS, CAMPAIGN_MISSIONS, chapterOf, getMission, isChapterEnd, isChapterStart } from '../game/missions';
 import { createInitialFs } from '../game/world';
 import { playSound } from '../game/sound';
@@ -49,6 +50,9 @@ export interface GameState {
   completedMissions: string[];
   unlockedAchievements: string[];
   xp: number;
+  money: number;
+  ownedEquipment: string[];
+  reputation: number;
   gameDay: number;
   hintsUsed: Record<string, number>;
   commandCount: number;
@@ -69,6 +73,7 @@ export interface GameState {
   restoreTrashItem: (id: string) => void;
   purgeTrashItem: (id: string) => void;
   emptyTrash: () => void;
+  buyEquipment: (id: string) => string | null;
   openFile: (path: string) => void;
   closeFile: (path: string) => void;
   copyToEditor: (name: string, content: string) => string;
@@ -226,6 +231,18 @@ export const useGameStore = create<GameState>()(
         startMissionIfNeeded();
       }
 
+      function paySalary(): void {
+        const state = get();
+        const amount = salaryFor(careerFromXp(state.xp).level);
+        set({
+          money: state.money + amount,
+          inbox: capInbox([
+            ...state.inbox,
+            inboxEntry('RH', 'Recursos Humanos', `Salário do dia depositado: ${formatMoney(amount)}.`),
+          ]),
+        });
+      }
+
       function completeMission(mission: Mission): void {
         const state = get();
         const usedHints = (state.hintsUsed[mission.id] ?? 0) > 0;
@@ -242,6 +259,7 @@ export const useGameStore = create<GameState>()(
           ]),
         });
         addXp(mission.xp);
+        if (isCampaign) paySalary();
         if (get().soundOn) playSound('success');
         applyEvent({ type: 'mission-complete', missionId: mission.id, usedHints });
         if (campaignFinished(get()) && !get().campaignAnnounced) {
@@ -274,6 +292,7 @@ export const useGameStore = create<GameState>()(
         if (!event) return;
         set({
           seenEvents: [...state.seenEvents, event.id],
+          reputation: state.reputation + event.reputation,
           inbox: capInbox([...state.inbox, inboxEntry(event.from, event.role, event.text)]),
         });
         addXp(event.xp);
@@ -286,6 +305,9 @@ export const useGameStore = create<GameState>()(
         completedMissions: [],
         unlockedAchievements: [],
         xp: 0,
+        money: 0,
+        ownedEquipment: [],
+        reputation: 0,
         gameDay: 0,
         hintsUsed: {},
         commandCount: 0,
@@ -424,6 +446,23 @@ export const useGameStore = create<GameState>()(
           set({ worlds: { ...state.worlds, [state.mode]: { ...world, trash: [] } } });
         },
 
+        buyEquipment: (id) => {
+          const state = get();
+          const item = EQUIPMENT.find((e) => e.id === id);
+          if (!item) return 'Equipamento não encontrado.';
+          const blocker = purchaseBlocker(item, {
+            owned: state.ownedEquipment,
+            money: state.money,
+            level: careerFromXp(state.xp).level,
+          });
+          if (blocker) return blocker;
+          set({
+            money: state.money - item.price,
+            ownedEquipment: [...state.ownedEquipment, item.id],
+          });
+          return null;
+        },
+
         saveFile: (path, content, mode) => {
           const state = get();
           const target = mode ?? state.mode;
@@ -499,6 +538,9 @@ export const useGameStore = create<GameState>()(
             completedMissions: [],
             unlockedAchievements: [],
             xp: 0,
+            money: 0,
+            ownedEquipment: [],
+            reputation: 0,
             gameDay: 0,
             hintsUsed: {},
             commandCount: 0,
@@ -523,6 +565,9 @@ export const useGameStore = create<GameState>()(
         completedMissions: state.completedMissions,
         unlockedAchievements: state.unlockedAchievements,
         xp: state.xp,
+        money: state.money,
+        ownedEquipment: state.ownedEquipment,
+        reputation: state.reputation,
         gameDay: state.gameDay,
         hintsUsed: state.hintsUsed,
         commandCount: state.commandCount,

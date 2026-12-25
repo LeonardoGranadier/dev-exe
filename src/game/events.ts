@@ -4,6 +4,7 @@ export interface TeamEvent {
   role: string;
   text: string;
   xp: number;
+  reputation: number;
 }
 
 export const TEAM_EVENTS: TeamEvent[] = [
@@ -13,6 +14,7 @@ export const TEAM_EVENTS: TeamEvent[] = [
     role: 'Dev Sênior',
     text: 'A cafeteira da copa parou de funcionar. Se você mexer no script de manutenção, abra uma branch só para isso.',
     xp: 15,
+    reputation: 1,
   },
   {
     id: 'pipeline-vermelho',
@@ -20,6 +22,7 @@ export const TEAM_EVENTS: TeamEvent[] = [
     role: 'Tech Lead',
     text: 'O pipeline de integração ficou vermelho depois do último push. Rode npm test antes da próxima publicação.',
     xp: 20,
+    reputation: 2,
   },
   {
     id: 'sexta-sem-deploy',
@@ -27,6 +30,7 @@ export const TEAM_EVENTS: TeamEvent[] = [
     role: 'Gerente de Produto',
     text: 'Nada de publicar na sexta depois das 17h. Combinado?',
     xp: 10,
+    reputation: 1,
   },
   {
     id: 'cliente-bug',
@@ -34,6 +38,7 @@ export const TEAM_EVENTS: TeamEvent[] = [
     role: 'Suporte',
     text: 'Um cliente reclamou que o cupom de frete não aparece no carrinho. Anote para a próxima revisão.',
     xp: 15,
+    reputation: 2,
   },
 ];
 
