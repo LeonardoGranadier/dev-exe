@@ -1,15 +1,17 @@
 import { useState } from 'react';
 import { AchievementsPanel } from '../panels/AchievementsPanel';
 import { BranchGraph } from '../panels/BranchGraph';
+import { CareerPanel } from '../panels/CareerPanel';
 import { CertificatePanel } from '../panels/CertificatePanel';
 import { MissionsPanel } from '../panels/MissionsPanel';
 
-type TabId = 'missions' | 'graph' | 'achievements' | 'certificate';
+type TabId = 'missions' | 'graph' | 'achievements' | 'career' | 'certificate';
 
 const TABS: { id: TabId; label: string }[] = [
   { id: 'missions', label: 'Missões' },
   { id: 'graph', label: 'Grafo' },
   { id: 'achievements', label: 'Conquistas' },
+  { id: 'career', label: 'Carreira' },
   { id: 'certificate', label: 'Certificado' },
 ];
 
@@ -49,6 +51,7 @@ export function TaskManagerApp() {
         {active === 'missions' && <MissionsPanel />}
         {active === 'graph' && <BranchGraph />}
         {active === 'achievements' && <AchievementsPanel />}
+        {active === 'career' && <CareerPanel />}
         {active === 'certificate' && <CertificatePanel />}
       </div>
     </div>

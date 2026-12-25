@@ -30,6 +30,7 @@ Para o E2E, o Playwright usa `/usr/bin/chromium` quando o arquivo existe; caso c
 - **Campanha**: 25 missões em 5 capítulos. O objetivo de cada missão é verificado pelo estado real do projeto (arquivos, conteúdo, testes, commits, branches), nunca pelo comando digitado.
 - **Sandbox**: sem missões, para experimentar o terminal e o Git livremente.
 - **Progresso**: XP, carreira, conquistas e missões secretas. Tudo é salvo automaticamente no `localStorage` do navegador.
+- **Carreira**: cada missão da campanha paga um salário conforme o cargo. Na aba Carreira do Gerenciador de Tarefas, o saldo compra equipamentos (alguns exigem um cargo mínimo), e os feedbacks da equipe somam reputação.
 - **Área de trabalho**: as janelas podem ser arrastadas, minimizadas, maximizadas e fechadas. Terminal, Editor de Código, Navegador, GitHub, Gerenciador de Tarefas, Email e Configurações já funcionam; Meu Computador, Gerenciador de Arquivos e Lixeira aparecem como "em breve".
 - **Email**: a caixa de entrada recebe os briefings das missões e eventos da equipe, com aviso em toast.
 - **Calendário e narrativa**: a barra mostra a data do jogo, que começa em 02/03/2015 e avança um dia útil a cada missão da campanha. Cada capítulo abre e fecha com uma mensagem da equipe, e a subida de nível de carreira aparece no email.
