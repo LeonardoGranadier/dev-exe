@@ -3,26 +3,32 @@ import { useShallow } from 'zustand/react/shallow';
 import { EQUIPMENT, formatMoney, payLevelFor, purchaseBlocker, salaryFor, type Equipment } from '../../game/career';
 import { INTERVIEW_PASS_SCORE, INTERVIEW_QUESTIONS, type InterviewState } from '../../game/interview';
 import { CAREER_LEVELS, careerFromXp } from '../../game/progression';
+import { projectBlocker, SIDE_PROJECTS, type ActiveProject, type SideProject } from '../../game/projects';
 import { useGameStore } from '../../store/gameStore';
 
 export function CareerPanel() {
-  const { xp, money, reputation, ownedEquipment, jobLevel, jobOffer, interview } = useGameStore(
-    useShallow((s) => ({
-      xp: s.xp,
-      money: s.money,
-      reputation: s.reputation,
-      ownedEquipment: s.ownedEquipment,
-      jobLevel: s.jobLevel,
-      jobOffer: s.jobOffer,
-      interview: s.interview,
-    })),
-  );
+  const { xp, money, reputation, ownedEquipment, jobLevel, jobOffer, interview, sideProject, sideProjectsDone } =
+    useGameStore(
+      useShallow((s) => ({
+        xp: s.xp,
+        money: s.money,
+        reputation: s.reputation,
+        ownedEquipment: s.ownedEquipment,
+        jobLevel: s.jobLevel,
+        jobOffer: s.jobOffer,
+        interview: s.interview,
+        sideProject: s.sideProject,
+        sideProjectsDone: s.sideProjectsDone,
+      })),
+    );
   const buyEquipment = useGameStore((s) => s.buyEquipment);
   const startInterview = useGameStore((s) => s.startInterview);
   const answerInterview = useGameStore((s) => s.answerInterview);
   const closeInterview = useGameStore((s) => s.closeInterview);
   const declineJobOffer = useGameStore((s) => s.declineJobOffer);
+  const startSideProject = useGameStore((s) => s.startSideProject);
   const [error, setError] = useState<string | null>(null);
+  const [projectError, setProjectError] = useState<string | null>(null);
   const career = careerFromXp(xp);
   const payLevel = payLevelFor(career.level, jobLevel);
   const owned = new Set(ownedEquipment);
@@ -76,6 +82,28 @@ export function CareerPanel() {
           </div>
         </section>
       )}
+
+      <section aria-label="Projetos pessoais" className="space-y-2">
+        <h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-500">Projetos pessoais</h3>
+        <p className="text-[11px] text-zinc-500">Um por vez. Cada missão da campanha adianta o projeto em andamento.</p>
+        <ul className="space-y-2">
+          {SIDE_PROJECTS.map((project) => (
+            <ProjectRow
+              key={project.id}
+              project={project}
+              active={sideProject}
+              done={sideProjectsDone.includes(project.id)}
+              blocker={projectBlocker(project, { level: career.level, active: sideProject, done: sideProjectsDone })}
+              onStart={() => setProjectError(startSideProject(project.id))}
+            />
+          ))}
+        </ul>
+        {projectError !== null && (
+          <p role="alert" className="text-xs text-rose-300">
+            {projectError}
+          </p>
+        )}
+      </section>
 
       <section aria-label="Loja de equipamentos" className="space-y-2">
         <h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-500">Loja de equipamentos</h3>
@@ -160,6 +188,58 @@ function Stat({ label, value }: { label: string; value: string }) {
       <dt className="text-[11px] text-zinc-500">{label}</dt>
       <dd className="mt-0.5 font-mono text-xs text-zinc-100">{value}</dd>
     </div>
+  );
+}
+
+function ProjectRow({
+  project,
+  active,
+  done,
+  blocker,
+  onStart,
+}: {
+  project: SideProject;
+  active: ActiveProject | null;
+  done: boolean;
+  blocker: string | null;
+  onStart: () => void;
+}) {
+  const running = active?.id === project.id;
+  const status = done ? 'Concluído' : running ? 'Em andamento' : null;
+  const missionsLeft = active?.missionsLeft ?? 0;
+
+  return (
+    <li
+      className={`flex items-start gap-2.5 rounded-lg border p-2.5 ${
+        running || done ? 'border-sky-500/40 bg-sky-500/5' : 'border-zinc-800 bg-zinc-900/40'
+      }`}
+    >
+      <div className="min-w-0 flex-1">
+        <div className="flex items-baseline justify-between gap-2">
+          <p className={`text-sm font-medium ${running || done ? 'text-zinc-100' : 'text-zinc-300'}`}>{project.title}</p>
+          <span className="shrink-0 font-mono text-[11px] text-amber-300">+{project.xp} XP</span>
+        </div>
+        <p className="text-xs text-zinc-400">{project.description}</p>
+        {running && (
+          <p className="mt-1 text-[11px] text-zinc-400">
+            {missionsLeft === 1 ? 'Falta 1 missão' : `Faltam ${missionsLeft} missões`} para concluir.
+          </p>
+        )}
+        {status === null && blocker !== null && <p className="mt-1 text-[11px] text-zinc-500">{blocker}</p>}
+      </div>
+      {status !== null ? (
+        <span className="shrink-0 rounded px-2 py-1 text-[11px] text-sky-300">{status}</span>
+      ) : (
+        <button
+          type="button"
+          disabled={blocker !== null}
+          onClick={onStart}
+          className="shrink-0 rounded border border-sky-500/50 px-2 py-1 text-[11px] text-sky-200 transition-colors hover:bg-sky-500/10 disabled:cursor-not-allowed disabled:border-zinc-800 disabled:text-zinc-600 disabled:hover:bg-transparent"
+        >
+          Começar
+        </button>
+      )}
+    </li>
   );
 }
 

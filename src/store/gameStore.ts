@@ -12,6 +12,7 @@ import { EQUIPMENT, formatMoney, jobOfferLevel, payLevelFor, purchaseBlocker, sa
 import { pickTeamEvent } from '../game/events';
 import { INTERVIEW_QUESTIONS, interviewPassed, type InterviewState } from '../game/interview';
 import { CAREER_LEVELS, careerFromXp, promotionBetween } from '../game/progression';
+import { SIDE_PROJECTS, projectBlocker, type ActiveProject } from '../game/projects';
 import { ALL_MISSIONS, CAMPAIGN_MISSIONS, chapterOf, getMission, isChapterEnd, isChapterStart } from '../game/missions';
 import { createInitialFs } from '../game/world';
 import { playSound } from '../game/sound';
@@ -57,6 +58,8 @@ export interface GameState {
   jobLevel: number;
   jobOffer: number | null;
   interview: InterviewState | null;
+  sideProject: ActiveProject | null;
+  sideProjectsDone: string[];
   gameDay: number;
   hintsUsed: Record<string, number>;
   commandCount: number;
@@ -82,6 +85,7 @@ export interface GameState {
   answerInterview: (option: number) => void;
   closeInterview: () => void;
   declineJobOffer: () => void;
+  startSideProject: (id: string) => string | null;
   openFile: (path: string) => void;
   closeFile: (path: string) => void;
   copyToEditor: (name: string, content: string) => string;
@@ -152,6 +156,22 @@ function inboxEntry(from: string, role: string, text: string, missionId?: string
 
 function capInbox(inbox: InboxMessage[]): InboxMessage[] {
   return inbox.length > MAX_INBOX ? inbox.slice(inbox.length - MAX_INBOX) : inbox;
+}
+
+function reputationGain(state: GameState, delta: number) {
+  const reputation = state.reputation + delta;
+  const offer = jobOfferLevel(reputation, payLevelFor(careerFromXp(state.xp).level, state.jobLevel));
+  const offerArrived = offer !== null && offer !== state.jobOffer;
+  const offerNote = offerArrived
+    ? [
+        inboxEntry(
+          'RH',
+          'Recursos Humanos',
+          `Oferta de emprego: ${CAREER_LEVELS[offer - 1].title} por ${formatMoney(salaryFor(offer))} por dia. Aceite ou recuse na aba Carreira.`,
+        ),
+      ]
+    : [];
+  return { reputation, jobOffer: offer, offerNote };
 }
 
 function activeCampaignMission(state: Pick<GameState, 'completedMissions'>): Mission | undefined {
@@ -267,7 +287,10 @@ export const useGameStore = create<GameState>()(
           ]),
         });
         addXp(mission.xp);
-        if (isCampaign) paySalary();
+        if (isCampaign) {
+          paySalary();
+          tickSideProject();
+        }
         if (get().soundOn) playSound('success');
         applyEvent({ type: 'mission-complete', missionId: mission.id, usedHints });
         if (campaignFinished(get()) && !get().campaignAnnounced) {
@@ -298,25 +321,44 @@ export const useGameStore = create<GameState>()(
         const state = get();
         const event = pickTeamEvent(state.seenEvents);
         if (!event) return;
-        const reputation = state.reputation + event.reputation;
-        const offer = jobOfferLevel(reputation, payLevelFor(careerFromXp(state.xp).level, state.jobLevel));
-        const offerArrived = offer !== null && offer !== state.jobOffer;
-        const offerNote = offerArrived
-          ? [
-              inboxEntry(
-                'RH',
-                'Recursos Humanos',
-                `Oferta de emprego: ${CAREER_LEVELS[offer - 1].title} por ${formatMoney(salaryFor(offer))} por dia. Aceite ou recuse na aba Carreira.`,
-              ),
-            ]
-          : [];
+        const gain = reputationGain(state, event.reputation);
         set({
           seenEvents: [...state.seenEvents, event.id],
-          reputation,
-          jobOffer: offer,
-          inbox: capInbox([...state.inbox, inboxEntry(event.from, event.role, event.text), ...offerNote]),
+          reputation: gain.reputation,
+          jobOffer: gain.jobOffer,
+          inbox: capInbox([...state.inbox, inboxEntry(event.from, event.role, event.text), ...gain.offerNote]),
         });
         addXp(event.xp);
+      }
+
+      function tickSideProject(): void {
+        const state = get();
+        const active = state.sideProject;
+        if (active === null) return;
+        const project = SIDE_PROJECTS.find((p) => p.id === active.id);
+        if (!project) return;
+        const missionsLeft = active.missionsLeft - 1;
+        if (missionsLeft > 0) {
+          set({ sideProject: { ...active, missionsLeft } });
+          return;
+        }
+        const gain = reputationGain(state, project.reputation);
+        set({
+          sideProject: null,
+          sideProjectsDone: [...state.sideProjectsDone, project.id],
+          reputation: gain.reputation,
+          jobOffer: gain.jobOffer,
+          inbox: capInbox([
+            ...state.inbox,
+            inboxEntry(
+              'Sistema',
+              'Carreira',
+              `Projeto pessoal concluído: ${project.title} (+${project.xp} XP, +${project.reputation} de reputação).`,
+            ),
+            ...gain.offerNote,
+          ]),
+        });
+        addXp(project.xp);
       }
 
       return {
@@ -332,6 +374,8 @@ export const useGameStore = create<GameState>()(
         jobLevel: 0,
         jobOffer: null,
         interview: null,
+        sideProject: null,
+        sideProjectsDone: [],
         gameDay: 0,
         hintsUsed: {},
         commandCount: 0,
@@ -527,6 +571,20 @@ export const useGameStore = create<GameState>()(
 
         declineJobOffer: () => set({ jobOffer: null, interview: null }),
 
+        startSideProject: (id) => {
+          const state = get();
+          const project = SIDE_PROJECTS.find((p) => p.id === id);
+          if (!project) return 'Projeto não encontrado.';
+          const blocker = projectBlocker(project, {
+            level: careerFromXp(state.xp).level,
+            active: state.sideProject,
+            done: state.sideProjectsDone,
+          });
+          if (blocker) return blocker;
+          set({ sideProject: { id: project.id, missionsLeft: project.missions } });
+          return null;
+        },
+
         saveFile: (path, content, mode) => {
           const state = get();
           const target = mode ?? state.mode;
@@ -608,6 +666,8 @@ export const useGameStore = create<GameState>()(
             jobLevel: 0,
             jobOffer: null,
             interview: null,
+            sideProject: null,
+            sideProjectsDone: [],
             gameDay: 0,
             hintsUsed: {},
             commandCount: 0,
@@ -637,6 +697,8 @@ export const useGameStore = create<GameState>()(
         reputation: state.reputation,
         jobLevel: state.jobLevel,
         jobOffer: state.jobOffer,
+        sideProject: state.sideProject,
+        sideProjectsDone: state.sideProjectsDone,
         gameDay: state.gameDay,
         hintsUsed: state.hintsUsed,
         commandCount: state.commandCount,
