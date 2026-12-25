@@ -10,6 +10,7 @@ import { ACHIEVEMENTS, type GameEvent } from '../game/achievements';
 import { evaluateMission, missionContext, type MissionEvaluation } from '../game/evaluate';
 import { EQUIPMENT, formatMoney, jobOfferLevel, payLevelFor, purchaseBlocker, salaryFor } from '../game/career';
 import { pickTeamEvent } from '../game/events';
+import { INTERVIEW_QUESTIONS, interviewPassed, type InterviewState } from '../game/interview';
 import { CAREER_LEVELS, careerFromXp, promotionBetween } from '../game/progression';
 import { ALL_MISSIONS, CAMPAIGN_MISSIONS, chapterOf, getMission, isChapterEnd, isChapterStart } from '../game/missions';
 import { createInitialFs } from '../game/world';
@@ -55,6 +56,7 @@ export interface GameState {
   reputation: number;
   jobLevel: number;
   jobOffer: number | null;
+  interview: InterviewState | null;
   gameDay: number;
   hintsUsed: Record<string, number>;
   commandCount: number;
@@ -76,7 +78,9 @@ export interface GameState {
   purgeTrashItem: (id: string) => void;
   emptyTrash: () => void;
   buyEquipment: (id: string) => string | null;
-  acceptJobOffer: () => string | null;
+  startInterview: () => string | null;
+  answerInterview: (option: number) => void;
+  closeInterview: () => void;
   declineJobOffer: () => void;
   openFile: (path: string) => void;
   closeFile: (path: string) => void;
@@ -327,6 +331,7 @@ export const useGameStore = create<GameState>()(
         reputation: 0,
         jobLevel: 0,
         jobOffer: null,
+        interview: null,
         gameDay: 0,
         hintsUsed: {},
         commandCount: 0,
@@ -482,7 +487,7 @@ export const useGameStore = create<GameState>()(
           return null;
         },
 
-        acceptJobOffer: () => {
+        startInterview: () => {
           const state = get();
           if (state.jobOffer === null) return 'Nenhuma oferta no momento.';
           const payLevel = payLevelFor(careerFromXp(state.xp).level, state.jobLevel);
@@ -490,23 +495,37 @@ export const useGameStore = create<GameState>()(
             set({ jobOffer: null });
             return 'Esta oferta já não se aplica ao seu cargo.';
           }
-          const title = CAREER_LEVELS[state.jobOffer - 1].title;
-          set({
-            jobLevel: state.jobOffer,
-            jobOffer: null,
-            inbox: capInbox([
-              ...state.inbox,
-              inboxEntry(
-                'RH',
-                'Recursos Humanos',
-                `Oferta aceita: seu salário por dia agora é o de ${title}, ${formatMoney(salaryFor(state.jobOffer))}.`,
-              ),
-            ]),
-          });
+          set({ interview: { level: state.jobOffer, step: 0, correct: 0, passed: null } });
           return null;
         },
 
-        declineJobOffer: () => set({ jobOffer: null }),
+        answerInterview: (option) => {
+          const state = get();
+          const current = state.interview;
+          if (current === null || current.passed !== null) return;
+          const correct = current.correct + (option === INTERVIEW_QUESTIONS[current.step].answer ? 1 : 0);
+          const step = current.step + 1;
+          if (step < INTERVIEW_QUESTIONS.length) {
+            set({ interview: { ...current, step, correct } });
+            return;
+          }
+          const passed = interviewPassed(correct);
+          const title = CAREER_LEVELS[current.level - 1].title;
+          const verdict = passed
+            ? `Entrevista aprovada: seu salário por dia agora é o de ${title}, ${formatMoney(salaryFor(current.level))}.`
+            : `Entrevista reprovada: a vaga de ${title} foi cancelada e você perdeu 1 de reputação.`;
+          set({
+            interview: { ...current, step, correct, passed },
+            jobLevel: passed ? current.level : state.jobLevel,
+            jobOffer: null,
+            reputation: passed ? state.reputation : state.reputation - 1,
+            inbox: capInbox([...state.inbox, inboxEntry('RH', 'Recursos Humanos', verdict)]),
+          });
+        },
+
+        closeInterview: () => set({ interview: null }),
+
+        declineJobOffer: () => set({ jobOffer: null, interview: null }),
 
         saveFile: (path, content, mode) => {
           const state = get();
@@ -588,6 +607,7 @@ export const useGameStore = create<GameState>()(
             reputation: 0,
             jobLevel: 0,
             jobOffer: null,
+            interview: null,
             gameDay: 0,
             hintsUsed: {},
             commandCount: 0,
