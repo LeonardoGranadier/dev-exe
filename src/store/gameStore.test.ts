@@ -214,6 +214,15 @@ describe('preferências e persistência', () => {
     store().toggleAmbient();
   });
 
+  it('toggleTemaHacker começa ligado e sobrevive ao reinício', () => {
+    expect(store().temaHacker).toBe(true);
+    store().toggleTemaHacker();
+    expect(store().temaHacker).toBe(false);
+    store().resetAll();
+    expect(store().temaHacker).toBe(false);
+    store().toggleTemaHacker();
+  });
+
   it('setCertificateName aplica trim e limita a 80 caracteres', () => {
     store().setCertificateName('  Maria Silva  ');
     expect(store().certificateName).toBe('Maria Silva');
